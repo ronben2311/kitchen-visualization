@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f5f3ec">
   <title>הבית שלי · הדמיית הדירה והמרפסת</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%232e493c'/%3E%3Cpath d='M10 10v20h20V10' fill='none' stroke='%23ede5d6' stroke-width='3'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=6">
   <script type="importmap">
     {
       "imports": {
@@ -41,22 +41,24 @@
       <section class="storage-card" aria-labelledby="storage-heading">
         <div class="storage-header">
           <div>
-            <h2 id="storage-heading">💾 שמירה בדפדפן (Client Storage)</h2>
+            <h2 id="storage-heading">💾 שמירה וטעינה (Save &amp; Load)</h2>
             <small id="autosave-status" class="autosave-status">נשמר אוטומטית בדפדפן ✓</small>
           </div>
-          <button id="reset-all-storage-btn" type="button" class="tiny-btn danger-btn" title="איפוס מלא לברירת מחדל">איפוס הכל</button>
+          <button id="reset-all-storage-btn" type="button" class="tiny-btn danger-btn" title="איפוס לברירת מחדל (השמירות שלך נשמרות)">איפוס לברירת מחדל</button>
+        </div>
+        <div class="quick-save-load-row">
+          <button id="quick-save-btn" type="button" class="primary-storage-btn save-btn" title="שמור את המצב הנוכחי בדפדפן">💾 שמור עיצוב</button>
+          <button id="quick-load-btn" type="button" class="primary-storage-btn load-btn" title="טען את השמירה האחרונה">📂 טען שמירה</button>
         </div>
         <div class="slot-save-row">
           <input id="slot-name-input" type="text" class="slot-name-input" placeholder="שם גרסה (למשל: בלי ארון מעל קפה)..." aria-label="שם גרסה לשמירה">
-          <button id="save-slot-btn" type="button" class="slot-save-btn">שמור גרסה +</button>
+          <button id="save-slot-btn" type="button" class="slot-save-btn">שמור בשם +</button>
         </div>
         <div id="saved-slots-list" class="saved-slots-list" aria-live="polite"></div>
         <div class="storage-file-actions">
-          <button id="backup-export-btn" type="button" class="tiny-btn" title="שמור קובץ גיבוי של העיצוב למחשב">⬇ גיבוי לקובץ</button>
-          <label class="tiny-btn file-label-btn" title="טען קובץ עיצוב שמור מהמחשב">
-            ⬆ טעינה מקובץ
-            <input id="backup-import-input" type="file" accept=".json,application/json" hidden>
-          </label>
+          <button id="backup-export-btn" type="button" class="tiny-btn" title="הורד קובץ JSON של העיצוב למחשב">⬇ שמירה לקובץ</button>
+          <button id="backup-import-btn" type="button" class="tiny-btn" title="טען קובץ עיצוב שמור מהמחשב">⬆ טעינה מקובץ</button>
+          <input id="backup-import-input" type="file" accept=".json,application/json" style="display:none">
         </div>
       </section>
 

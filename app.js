@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { layout as L, clearances, planSvg } from './layout.js?v=5';
-import { apartment, rooms, walls, apartmentPlanSvg, planToWorld, livingRoom } from './apartment.js?v=5';
-import { createApartment } from './apartment-3d.js?v=5';
-import { createLivingRoom } from './living.js?v=5';
-import { categories, catalog, itemById, buildItem } from './furniture-library.js?v=5';
+import { layout as L, clearances, planSvg } from './layout.js?v=6';
+import { apartment, rooms, walls, apartmentPlanSvg, planToWorld, livingRoom } from './apartment.js?v=6';
+import { createApartment } from './apartment-3d.js?v=6';
+import { createLivingRoom } from './living.js?v=6';
+import { categories, catalog, itemById, buildItem } from './furniture-library.js?v=6';
 
 const $ = selector => document.querySelector(selector);
 const host = $('#scene');
@@ -32,6 +32,13 @@ controls.minDistance = 100;
 controls.maxDistance = 10000;
 controls.maxPolarAngle = Math.PI / 2 - 0.025;
 controls.autoRotateSpeed = 0.65;
+const palettes = {
+  colorful: { front: '#2c5e55', wood: '#b88959', stone: '#f1ebdf', name: 'צבעוני וחם · טרקוטה, טורקיז וחרדל' },
+  sand: { front: '#ddd4c5', wood: '#b58c63', stone: '#f1ebdf', name: 'חול ואלון' },
+  light: { front: '#f0eee5', wood: '#ccaa7e', stone: '#f7f6ef', name: 'לבן ופשתן' },
+  dark: { front: '#4c594a', wood: '#866042', stone: '#d7d0c1', name: 'זית ואגוז' },
+};
+
 let savedPrefs = {};
 try {
   savedPrefs = JSON.parse(localStorage.getItem('apartment-prefs-v1') || '{}') || {};
@@ -60,12 +67,18 @@ try {
   }
 } catch {}
 
-function markAutosaved(customMsg) {
+let flashStatusTimer = null;
+function markAutosaved(customMsg, flash = false) {
   const el = document.querySelector('#autosave-status');
   if (!el) return;
   const now = new Date();
   const timeStr = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   el.textContent = customMsg || `נשמר אוטומטית בדפדפן ✓ (${timeStr})`;
+  if (flash || customMsg) {
+    el.classList.add('flash-ok');
+    if (flashStatusTimer) clearTimeout(flashStatusTimer);
+    flashStatusTimer = setTimeout(() => el.classList.remove('flash-ok'), 2200);
+  }
 }
 
 function savePreferences() {
@@ -160,6 +173,7 @@ function spawnPlacedMesh(rec) {
   const old = placedMeshes.get(rec.uid);
   if (old) placedRoot.remove(old);
   const group = buildItem(def, rec);
+  group.rotation.order = 'YXZ';
   group.position.set(Number(rec.x) || 0, Number(rec.elev) || 0, Number(rec.z) || 0);
   group.rotation.y = Number(rec.rotY) || 0;
   group.userData = {
@@ -251,43 +265,51 @@ function selectFurnitureObject(target) {
   syncInspectorForTarget(target);
 }
 
+function syncObjectTransformToRecord(obj) {
+  if (!obj) return;
+  obj.rotation.order = 'YXZ';
+  obj.rotation.x = 0;
+  obj.rotation.z = 0;
+  if (obj.userData?.isCustomItem) {
+    obj.position.y = Math.max(0, Math.round(obj.position.y));
+    const found = findEditableRecord(obj.userData.uid);
+    if (found) {
+      const { rec, isKitchen } = found;
+      rec.x = Math.round(obj.position.x);
+      rec.z = Math.round(obj.position.z);
+      rec.elev = Math.round(obj.position.y);
+      rec.rotY = obj.rotation.y;
+      const elevEl = document.querySelector('#item-elev');
+      if (elevEl) elevEl.value = String(rec.elev);
+      if (isKitchen) saveKitchenUnits();
+      else savePlacedItems();
+      refreshPlan();
+    }
+    return;
+  }
+  obj.position.y = 0;
+  const id = obj.userData?.id;
+  if (id) {
+    customFurniturePositions[id] = {
+      x: Math.round(obj.position.x * 10) / 10,
+      z: Math.round(obj.position.z * 10) / 10,
+      rotY: obj.rotation.y,
+    };
+    saveLivingPositions();
+    refreshPlan();
+  }
+}
+
 transformControls.addEventListener('dragging-changed', event => {
   controls.enabled = !event.value;
+  if (!event.value && transformControls.object) {
+    syncObjectTransformToRecord(transformControls.object);
+  }
 });
 
 transformControls.addEventListener('objectChange', () => {
   if (transformControls.object) {
-    const obj = transformControls.object;
-    obj.rotation.x = 0;
-    obj.rotation.z = 0;
-    if (obj.userData?.isCustomItem) {
-      obj.position.y = Math.max(0, Math.round(obj.position.y));
-      const found = findEditableRecord(obj.userData.uid);
-      if (found) {
-        const { rec, isKitchen } = found;
-        rec.x = Math.round(obj.position.x);
-        rec.z = Math.round(obj.position.z);
-        rec.elev = Math.round(obj.position.y);
-        rec.rotY = obj.rotation.y;
-        const elevEl = document.querySelector('#item-elev');
-        if (elevEl) elevEl.value = String(rec.elev);
-        if (isKitchen) saveKitchenUnits();
-        else savePlacedItems();
-        refreshPlan();
-      }
-      return;
-    }
-    obj.position.y = 0;
-    const id = obj.userData?.id;
-    if (id) {
-      customFurniturePositions[id] = {
-        x: obj.position.x,
-        z: obj.position.z,
-        rotY: obj.rotation.y,
-      };
-      saveLivingPositions();
-      refreshPlan();
-    }
+    syncObjectTransformToRecord(transformControls.object);
   }
 });
 
@@ -784,12 +806,6 @@ dimension([0, 3, 348], [380, 3, 348], '380 cm', [190, 8, 358]);
 dimension([-25, 3, 0], [-25, 3, 333], '333 cm', [-32, 8, 175]);
 dimension([65, 4, 279], [320, 4, 279], '255 cm', [192.5, 8, 279]);
 
-const palettes = {
-  colorful: { front: '#2c5e55', wood: '#b88959', stone: '#f1ebdf', name: 'צבעוני וחם · טרקוטה, טורקיז וחרדל' },
-  sand: { front: '#ddd4c5', wood: '#b58c63', stone: '#f1ebdf', name: 'חול ואלון' },
-  light: { front: '#f0eee5', wood: '#ccaa7e', stone: '#f7f6ef', name: 'לבן ופשתן' },
-  dark: { front: '#4c594a', wood: '#866042', stone: '#d7d0c1', name: 'זית ואגוז' },
-};
 function refreshPlan() {
   $('#plan').innerHTML = currentPlan();
 }
@@ -1491,7 +1507,42 @@ function syncControlsWithState() {
   });
 }
 
+function syncSceneToRecords() {
+  if (living && living.items) {
+    for (const [id, group] of Object.entries(living.items)) {
+      if (!group || id === 'speakers') continue;
+      group.rotation.order = 'YXZ';
+      customFurniturePositions[id] = {
+        x: Math.round(group.position.x * 10) / 10,
+        z: Math.round(group.position.z * 10) / 10,
+        rotY: group.rotation.y,
+      };
+    }
+  }
+  for (const rec of kitchenUnits) {
+    const mesh = kitchenMeshes.get(rec.uid);
+    if (mesh) {
+      mesh.rotation.order = 'YXZ';
+      rec.x = Math.round(mesh.position.x);
+      rec.z = Math.round(mesh.position.z);
+      rec.elev = Math.round(mesh.position.y);
+      rec.rotY = mesh.rotation.y;
+    }
+  }
+  for (const rec of placedItems) {
+    const mesh = placedMeshes.get(rec.uid);
+    if (mesh) {
+      mesh.rotation.order = 'YXZ';
+      rec.x = Math.round(mesh.position.x);
+      rec.z = Math.round(mesh.position.z);
+      rec.elev = Math.round(mesh.position.y);
+      rec.rotY = mesh.rotation.y;
+    }
+  }
+}
+
 function getWorkspaceSnapshot() {
+  syncSceneToRecords();
   return {
     version: 1,
     savedAt: new Date().toISOString(),
@@ -1505,6 +1556,8 @@ function getWorkspaceSnapshot() {
       livingLayout: state.livingLayout,
       speakers: state.speakers,
       bgColor: state.bgColor,
+      scope: state.scope,
+      view: state.view,
     },
     livingPositions: { ...customFurniturePositions },
     kitchenUnits: kitchenUnits.map(u => ({ ...u })),
@@ -1512,7 +1565,7 @@ function getWorkspaceSnapshot() {
   };
 }
 
-function applyWorkspaceSnapshot(snap, msg = 'הגרסה נטענה בהצלחה ✓') {
+function applyWorkspaceSnapshot(snap, msg = 'העיצוב השמור נטען בהצלחה! ✓') {
   if (!snap || typeof snap !== 'object') return;
   selectFurnitureObject(null);
   if (snap.prefs && typeof snap.prefs === 'object') {
@@ -1525,6 +1578,7 @@ function applyWorkspaceSnapshot(snap, msg = 'הגרסה נטענה בהצלחה 
     if (snap.prefs.livingLayout) state.livingLayout = snap.prefs.livingLayout;
     if (snap.prefs.speakers) state.speakers = snap.prefs.speakers;
     if (snap.prefs.bgColor) setBackgroundColor(snap.prefs.bgColor);
+    if (snap.prefs.scope) state.scope = snap.prefs.scope;
   }
   for (const k in customFurniturePositions) delete customFurniturePositions[k];
   if (snap.livingPositions && typeof snap.livingPositions === 'object') {
@@ -1552,7 +1606,43 @@ function applyWorkspaceSnapshot(snap, msg = 'הגרסה נטענה בהצלחה 
   setPalette(state.palette);
   updateScope();
   refreshPlan();
-  markAutosaved(msg);
+  markAutosaved(msg, true);
+}
+
+const quickSaveBtn = document.querySelector('#quick-save-btn');
+if (quickSaveBtn) {
+  quickSaveBtn.addEventListener('click', () => {
+    const snap = getWorkspaceSnapshot();
+    try {
+      localStorage.setItem('apartment-manual-save-v1', JSON.stringify(snap));
+    } catch {}
+    savePreferences();
+    saveLivingPositions();
+    saveKitchenUnits();
+    savePlacedItems();
+    markAutosaved('העיצוב נשמר בדפדפן בהצלחה! ✓', true);
+  });
+}
+
+const quickLoadBtn = document.querySelector('#quick-load-btn');
+if (quickLoadBtn) {
+  quickLoadBtn.addEventListener('click', () => {
+    try {
+      const manualRaw = JSON.parse(localStorage.getItem('apartment-manual-save-v1') || 'null');
+      if (manualRaw && typeof manualRaw === 'object') {
+        applyWorkspaceSnapshot(manualRaw, 'השמירה האחרונה נטענה בהצלחה! ✓');
+        return;
+      }
+      const slots = loadSavedSlots();
+      if (slots.length > 0 && slots[0]?.data) {
+        applyWorkspaceSnapshot(slots[0].data, `נטענה גרסה: ${slots[0].name} ✓`);
+        return;
+      }
+      markAutosaved('אין עדיין שמירה ידנית — לחץ על "💾 שמור עיצוב" תחילה', true);
+    } catch {
+      markAutosaved('שגיאה בטעינת השמירה ✕', true);
+    }
+  });
 }
 
 function loadSavedSlots() {
@@ -1648,6 +1738,10 @@ if (backupExportBtn) {
 }
 
 const backupImportInput = document.querySelector('#backup-import-input');
+const backupImportBtn = document.querySelector('#backup-import-btn');
+if (backupImportBtn && backupImportInput) {
+  backupImportBtn.addEventListener('click', () => backupImportInput.click());
+}
 if (backupImportInput) {
   backupImportInput.addEventListener('change', async event => {
     const file = event.target.files?.[0];
@@ -1656,10 +1750,11 @@ if (backupImportInput) {
       const text = await file.text();
       const parsed = JSON.parse(text);
       const snap = parsed.data || parsed;
+      try { localStorage.setItem('apartment-manual-save-v1', JSON.stringify(snap)); } catch {}
       applyWorkspaceSnapshot(snap, 'העיצוב נטען מהקובץ בהצלחה ✓');
     } catch (err) {
       console.error('Failed to import design backup:', err);
-      markAutosaved('שגיאה בטעינת הקובץ ✕');
+      markAutosaved('שגיאה בטעינת הקובץ ✕', true);
     } finally {
       backupImportInput.value = '';
     }
@@ -1780,12 +1875,13 @@ $('#export').addEventListener('click', () => {
   });
 });
 $('#export-data').addEventListener('click', () => {
+  const snap = getWorkspaceSnapshot();
   download(new Blob([JSON.stringify({
     format: 'apartment-drawing-model-v1',
     units: 'cm',
     coordinates: 'x right and z up on drawing; world [x,y,z]=[drawing.x,height,-drawing.z]',
     apartment, rooms, walls, kitchen: L,
-    placedItems,
+    ...snap,
   }, null, 2)], { type: 'application/json' }), 'apartment-model.json');
 });
 $('#export-model').addEventListener('click', async event => {

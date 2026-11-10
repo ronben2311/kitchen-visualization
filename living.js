@@ -108,6 +108,7 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
 
   function registerItem(group, name, id) {
     group.name = name;
+    group.rotation.order = 'YXZ';
     group.userData = { isFurniture: true, id };
     interactables.push(group);
     return group;
@@ -443,6 +444,7 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
     setTransform(rugGroup, p('rug', preset.rug));
     setTransform(lampGroup, p('lamp', preset.lamp));
     setTransform(plantGroup, p('plant', preset.plant));
+    setTransform(diningGroup, p('dining', { x: dt.x, z: dt.z, rotY: 0 }));
   }
 
   function setSpeakers(mode) {
