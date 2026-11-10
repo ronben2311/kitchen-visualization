@@ -1,0 +1,1296 @@
+{
+  "format": "apartment-drawing-model-v1",
+  "units": "cm",
+  "coordinates": "x right and z up on drawing; world [x,y,z]=[drawing.x,height,-drawing.z]",
+  "apartment": {
+    "units": "cm",
+    "height": 270,
+    "bounds": {
+      "minX": -510,
+      "maxX": 1016,
+      "minZ": -45,
+      "maxZ": 1272
+    },
+    "outline": [
+      [
+        -490,
+        368
+      ],
+      [
+        -200,
+        368
+      ],
+      [
+        -200,
+        308
+      ],
+      [
+        -25,
+        308
+      ],
+      [
+        -25,
+        -25
+      ],
+      [
+        666,
+        -25
+      ],
+      [
+        666,
+        241
+      ],
+      [
+        996,
+        241
+      ],
+      [
+        996,
+        1252
+      ],
+      [
+        375,
+        1252
+      ],
+      [
+        375,
+        1158
+      ],
+      [
+        430,
+        1158
+      ],
+      [
+        430,
+        950
+      ],
+      [
+        -490,
+        950
+      ]
+    ],
+    "balcony": [
+      [
+        -478,
+        950
+      ],
+      [
+        192,
+        950
+      ],
+      [
+        192,
+        1230
+      ],
+      [
+        -478,
+        1230
+      ]
+    ],
+    "utility": [
+      [
+        421,
+        0
+      ],
+      [
+        646,
+        0
+      ],
+      [
+        646,
+        140
+      ],
+      [
+        421,
+        140
+      ]
+    ],
+    "assumptions": [
+      "גובה קירות 270 ס״מ וגובה מעקה 110 ס״מ הם הנחות, לא מידות מהשרטוט.",
+      "מידות החדרים הכתובות נשמרו. מיקומי הקירות חוברו באמצעות שרשראות המידות; מפגשים, מגרעות ופרטי מעטפת הושלמו מקריאה בקנה מידה.",
+      "אזור השירות בעומק כ־95 ס״מ, מיקום דלת יחידת ההורים ופתח השירות למסתור הוערכו גרפית.",
+      "בהיעדר סימון חד־משמעי, הונח שהמגרעת מימין למעקה אינה חלק מרצפת המרפסת; יש לאמת. המסתור נפרד מן המרפסת.",
+      "גובה אדן חלון המטבח ופרטי פתיחת הדלתות טעונים אימות. זהו מודל עבודה, לא תוכנית לביצוע."
+    ]
+  },
+  "rooms": [
+    {
+      "id": "kitchen",
+      "name": "מטבח",
+      "label": [
+        190,
+        205
+      ],
+      "dimensions": "רוחב 380 · קיר 333",
+      "measured": true,
+      "furnished": true
+    },
+    {
+      "id": "dining",
+      "name": "פינת אוכל · פנויה",
+      "label": [
+        190,
+        440
+      ],
+      "dimensions": "ללא שולחן",
+      "measured": false
+    },
+    {
+      "id": "living",
+      "name": "חדר מגורים",
+      "label": [
+        22,
+        750
+      ],
+      "dimensions": "420 × 585",
+      "measured": true
+    },
+    {
+      "id": "entry",
+      "name": "כניסה",
+      "label": [
+        -105,
+        412
+      ],
+      "dimensions": "פתח 100",
+      "measured": true
+    },
+    {
+      "id": "bedroom-3",
+      "name": "חדר שינה 3",
+      "label": [
+        -338,
+        753
+      ],
+      "dimensions": "280 × 330",
+      "measured": true,
+      "polygon": [
+        [
+          -478,
+          588
+        ],
+        [
+          -198,
+          588
+        ],
+        [
+          -198,
+          918
+        ],
+        [
+          -478,
+          918
+        ]
+      ]
+    },
+    {
+      "id": "guest-bath",
+      "name": "חדר רחצה",
+      "label": [
+        -390.5,
+        485.5
+      ],
+      "dimensions": "175 × 185",
+      "measured": true,
+      "polygon": [
+        [
+          -478,
+          393
+        ],
+        [
+          -303,
+          393
+        ],
+        [
+          -303,
+          578
+        ],
+        [
+          -478,
+          578
+        ]
+      ],
+      "wet": true
+    },
+    {
+      "id": "bedroom-2",
+      "name": "חדר שינה 2",
+      "label": [
+        379.5,
+        775
+      ],
+      "dimensions": "275 × 340",
+      "measured": true,
+      "polygon": [
+        [
+          242,
+          578
+        ],
+        [
+          517,
+          578
+        ],
+        [
+          517,
+          918
+        ],
+        [
+          242,
+          918
+        ]
+      ]
+    },
+    {
+      "id": "primary",
+      "name": "חדר שינה הורים",
+      "label": [
+        809.5,
+        1040
+      ],
+      "dimensions": "325 / 445 × 360",
+      "measured": true,
+      "polygon": [
+        [
+          527,
+          773
+        ],
+        [
+          622,
+          773
+        ],
+        [
+          622,
+          868
+        ],
+        [
+          972,
+          868
+        ],
+        [
+          972,
+          1228
+        ],
+        [
+          647,
+          1228
+        ],
+        [
+          647,
+          1015
+        ],
+        [
+          462,
+          1015
+        ],
+        [
+          462,
+          928
+        ],
+        [
+          527,
+          928
+        ]
+      ]
+    },
+    {
+      "id": "ensuite",
+      "name": "רחצת הורים",
+      "label": [
+        549.5,
+        1126.5
+      ],
+      "dimensions": "175 × 203",
+      "measured": true,
+      "polygon": [
+        [
+          462,
+          1025
+        ],
+        [
+          637,
+          1025
+        ],
+        [
+          637,
+          1228
+        ],
+        [
+          462,
+          1228
+        ]
+      ],
+      "wet": true
+    },
+    {
+      "id": "bedroom-1",
+      "name": "חדר שינה 1",
+      "label": [
+        802,
+        723
+      ],
+      "dimensions": "340 × 270",
+      "measured": true,
+      "polygon": [
+        [
+          632,
+          588
+        ],
+        [
+          972,
+          588
+        ],
+        [
+          972,
+          858
+        ],
+        [
+          632,
+          858
+        ]
+      ]
+    },
+    {
+      "id": "safe-room",
+      "name": "ממ״ד",
+      "label": [
+        803,
+        415.5
+      ],
+      "dimensions": "306 × 295",
+      "measured": true,
+      "polygon": [
+        [
+          650,
+          268
+        ],
+        [
+          956,
+          268
+        ],
+        [
+          956,
+          563
+        ],
+        [
+          650,
+          563
+        ]
+      ]
+    },
+    {
+      "id": "bathroom",
+      "name": "חדר אמבטיה",
+      "label": [
+        507.5,
+        360.5
+      ],
+      "dimensions": "235 × 185",
+      "measured": true,
+      "polygon": [
+        [
+          390,
+          268
+        ],
+        [
+          625,
+          268
+        ],
+        [
+          625,
+          453
+        ],
+        [
+          390,
+          453
+        ]
+      ],
+      "wet": true
+    },
+    {
+      "id": "service",
+      "name": "אזור שירות",
+      "label": [
+        507.5,
+        210.5
+      ],
+      "dimensions": "235 × ≈95",
+      "measured": false,
+      "polygon": [
+        [
+          390,
+          163
+        ],
+        [
+          625,
+          163
+        ],
+        [
+          625,
+          258
+        ],
+        [
+          390,
+          258
+        ]
+      ],
+      "wet": true
+    },
+    {
+      "id": "utility",
+      "name": "מסתור כביסה",
+      "label": [
+        533.5,
+        70
+      ],
+      "dimensions": "225 × 140",
+      "measured": true,
+      "polygon": [
+        [
+          421,
+          0
+        ],
+        [
+          646,
+          0
+        ],
+        [
+          646,
+          140
+        ],
+        [
+          421,
+          140
+        ]
+      ],
+      "outdoor": true
+    },
+    {
+      "id": "balcony",
+      "name": "מרפסת · ללא ריהוט",
+      "label": [
+        -143,
+        1090
+      ],
+      "dimensions": "670 × 280",
+      "measured": true,
+      "polygon": [
+        [
+          -478,
+          950
+        ],
+        [
+          192,
+          950
+        ],
+        [
+          192,
+          1230
+        ],
+        [
+          -478,
+          1230
+        ]
+      ],
+      "outdoor": true
+    },
+    {
+      "id": "hall",
+      "name": "מעבר",
+      "label": [
+        574.5,
+        690
+      ],
+      "dimensions": "95",
+      "measured": true
+    }
+  ],
+  "walls": [
+    {
+      "id": "kitchen-back",
+      "a": [
+        -25,
+        -12.5
+      ],
+      "b": [
+        390,
+        -12.5
+      ],
+      "thickness": 25,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "kitchen-left",
+      "a": [
+        -12.5,
+        0
+      ],
+      "b": [
+        -12.5,
+        333
+      ],
+      "thickness": 25,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "entrance",
+      "a": [
+        -200,
+        320.5
+      ],
+      "b": [
+        0,
+        320.5
+      ],
+      "thickness": 25,
+      "openings": [
+        {
+          "id": "entry-door",
+          "type": "door",
+          "at": 32,
+          "width": 100,
+          "height": 210,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "entry-return",
+      "a": [
+        -189,
+        333
+      ],
+      "b": [
+        -189,
+        460
+      ],
+      "thickness": 22,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "guest-exterior-bottom",
+      "a": [
+        -490,
+        380.5
+      ],
+      "b": [
+        -200,
+        380.5
+      ],
+      "thickness": 25,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "west-exterior",
+      "a": [
+        -484,
+        393
+      ],
+      "b": [
+        -484,
+        950
+      ],
+      "thickness": 12,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "guest-east",
+      "a": [
+        -298,
+        393
+      ],
+      "b": [
+        -298,
+        578
+      ],
+      "thickness": 10,
+      "openings": [
+        {
+          "id": "guest-door",
+          "type": "door",
+          "at": 110,
+          "width": 75,
+          "height": 210,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "bedroom-3-bottom",
+      "a": [
+        -478,
+        583
+      ],
+      "b": [
+        -198,
+        583
+      ],
+      "thickness": 10,
+      "openings": [
+        {
+          "id": "bedroom-3-door",
+          "type": "door",
+          "at": 190,
+          "width": 85,
+          "height": 210,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "bedroom-3-east",
+      "a": [
+        -193,
+        588
+      ],
+      "b": [
+        -193,
+        918
+      ],
+      "thickness": 10,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "living-balcony",
+      "a": [
+        -490,
+        934
+      ],
+      "b": [
+        242,
+        934
+      ],
+      "thickness": 32,
+      "openings": [
+        {
+          "id": "bedroom-3-window",
+          "type": "window",
+          "at": 85,
+          "width": 120,
+          "height": 145,
+          "sill": 105,
+          "measured": true
+        },
+        {
+          "id": "balcony-slider",
+          "type": "door",
+          "at": 330,
+          "width": 300,
+          "height": 255,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "bedroom-2-north",
+      "a": [
+        242,
+        934
+      ],
+      "b": [
+        462,
+        934
+      ],
+      "thickness": 32,
+      "openings": [
+        {
+          "id": "bedroom-2-window",
+          "type": "window",
+          "at": 0,
+          "width": 120,
+          "height": 115,
+          "sill": 105,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "bedroom-2-north-return",
+      "a": [
+        462,
+        923
+      ],
+      "b": [
+        527,
+        923
+      ],
+      "thickness": 10,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "bedroom-2-west",
+      "a": [
+        237,
+        578
+      ],
+      "b": [
+        237,
+        918
+      ],
+      "thickness": 10,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "bedroom-2-south",
+      "a": [
+        232,
+        570.5
+      ],
+      "b": [
+        527,
+        570.5
+      ],
+      "thickness": 15,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "bedroom-2-east",
+      "a": [
+        522,
+        578
+      ],
+      "b": [
+        522,
+        918
+      ],
+      "thickness": 10,
+      "openings": [
+        {
+          "id": "bedroom-2-door",
+          "type": "door",
+          "at": 70,
+          "width": 85,
+          "height": 210,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "primary-entry",
+      "a": [
+        527,
+        768
+      ],
+      "b": [
+        622,
+        768
+      ],
+      "thickness": 10,
+      "openings": [
+        {
+          "id": "primary-door",
+          "type": "door",
+          "at": 5,
+          "width": 85,
+          "height": 210,
+          "sill": 0,
+          "measured": false
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "bedroom-1-west",
+      "a": [
+        627,
+        588
+      ],
+      "b": [
+        627,
+        868
+      ],
+      "thickness": 10,
+      "openings": [
+        {
+          "id": "bedroom-1-door",
+          "type": "door",
+          "at": 5,
+          "width": 85,
+          "height": 210,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "bedroom-1-north",
+      "a": [
+        622,
+        863
+      ],
+      "b": [
+        996,
+        863
+      ],
+      "thickness": 10,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "east-exterior",
+      "a": [
+        984,
+        563
+      ],
+      "b": [
+        984,
+        1252
+      ],
+      "thickness": 24,
+      "openings": [
+        {
+          "id": "bedroom-1-window",
+          "type": "window",
+          "at": 145,
+          "width": 120,
+          "height": 145,
+          "sill": 105,
+          "measured": true
+        },
+        {
+          "id": "primary-east-window",
+          "type": "window",
+          "at": 454,
+          "width": 120,
+          "height": 145,
+          "sill": 105,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "primary-north",
+      "a": [
+        375,
+        1240
+      ],
+      "b": [
+        996,
+        1240
+      ],
+      "thickness": 24,
+      "openings": [
+        {
+          "id": "ensuite-window",
+          "type": "window",
+          "at": 187,
+          "width": 60,
+          "height": 115,
+          "sill": 105,
+          "measured": true
+        },
+        {
+          "id": "primary-north-window",
+          "type": "window",
+          "at": 337,
+          "width": 200,
+          "height": 230,
+          "sill": 20,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "primary-west",
+      "a": [
+        446,
+        950
+      ],
+      "b": [
+        446,
+        1228
+      ],
+      "thickness": 32,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "primary-structural-return",
+      "a": [
+        402.5,
+        1158
+      ],
+      "b": [
+        402.5,
+        1252
+      ],
+      "thickness": 55,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "ensuite-east",
+      "a": [
+        642,
+        1015
+      ],
+      "b": [
+        642,
+        1228
+      ],
+      "thickness": 10,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "ensuite-south",
+      "a": [
+        462,
+        1020
+      ],
+      "b": [
+        647,
+        1020
+      ],
+      "thickness": 10,
+      "openings": [
+        {
+          "id": "ensuite-door",
+          "type": "door",
+          "at": 100,
+          "width": 75,
+          "height": 210,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "safe-north",
+      "a": [
+        625,
+        575.5
+      ],
+      "b": [
+        996,
+        575.5
+      ],
+      "thickness": 25,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "safe-east",
+      "a": [
+        976,
+        268
+      ],
+      "b": [
+        976,
+        563
+      ],
+      "thickness": 40,
+      "openings": [
+        {
+          "id": "safe-window",
+          "type": "window",
+          "at": 88,
+          "width": 100,
+          "height": 100,
+          "sill": 120,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "safe-south",
+      "a": [
+        625,
+        254.5
+      ],
+      "b": [
+        996,
+        254.5
+      ],
+      "thickness": 27,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "safe-west",
+      "a": [
+        637.5,
+        268
+      ],
+      "b": [
+        637.5,
+        563
+      ],
+      "thickness": 25,
+      "openings": [
+        {
+          "id": "safe-door",
+          "type": "door",
+          "at": 215,
+          "width": 70,
+          "height": 200,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "bathroom-north",
+      "a": [
+        380,
+        458
+      ],
+      "b": [
+        625,
+        458
+      ],
+      "thickness": 10,
+      "openings": [
+        {
+          "id": "bathroom-door",
+          "type": "door",
+          "at": 75,
+          "width": 85,
+          "height": 210,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "kitchen-service",
+      "a": [
+        385,
+        140
+      ],
+      "b": [
+        385,
+        463
+      ],
+      "thickness": 10,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "bathroom-service",
+      "a": [
+        390,
+        263
+      ],
+      "b": [
+        625,
+        263
+      ],
+      "thickness": 10,
+      "openings": [
+        {
+          "id": "service-passage",
+          "type": "door",
+          "at": 70,
+          "width": 95,
+          "height": 210,
+          "sill": 0,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "service-east",
+      "a": [
+        637,
+        140
+      ],
+      "b": [
+        637,
+        268
+      ],
+      "thickness": 24,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "service-utility",
+      "a": [
+        390,
+        151.5
+      ],
+      "b": [
+        625,
+        151.5
+      ],
+      "thickness": 23,
+      "openings": [
+        {
+          "id": "service-window",
+          "type": "window",
+          "at": 45,
+          "width": 140,
+          "height": 100,
+          "sill": 110,
+          "measured": false
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "kitchen-window-wall",
+      "a": [
+        400.5,
+        0
+      ],
+      "b": [
+        400.5,
+        140
+      ],
+      "thickness": 41,
+      "openings": [
+        {
+          "id": "kitchen-window",
+          "type": "window",
+          "at": 13,
+          "width": 120,
+          "height": 115,
+          "sill": 105,
+          "measured": true
+        }
+      ],
+      "height": 270
+    },
+    {
+      "id": "utility-east",
+      "a": [
+        656,
+        0
+      ],
+      "b": [
+        656,
+        140
+      ],
+      "thickness": 20,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "utility-bottom",
+      "a": [
+        390,
+        -6
+      ],
+      "b": [
+        666,
+        -6
+      ],
+      "thickness": 12,
+      "openings": [],
+      "height": 270
+    },
+    {
+      "id": "balcony-west",
+      "a": [
+        -484,
+        950
+      ],
+      "b": [
+        -484,
+        1230
+      ],
+      "thickness": 12,
+      "openings": [],
+      "height": 110
+    },
+    {
+      "id": "balcony-north",
+      "a": [
+        -490,
+        1240
+      ],
+      "b": [
+        212,
+        1240
+      ],
+      "thickness": 20,
+      "openings": [],
+      "height": 110
+    },
+    {
+      "id": "balcony-east",
+      "a": [
+        202,
+        950
+      ],
+      "b": [
+        202,
+        1230
+      ],
+      "thickness": 20,
+      "openings": [],
+      "height": 110
+    }
+  ],
+  "kitchen": {
+    "width": 380,
+    "leftWall": 333,
+    "openDepth": 568,
+    "ceiling": 270,
+    "baseHeight": 90,
+    "topHeight": 92,
+    "back": {
+      "x": 0,
+      "z": 0,
+      "w": 380,
+      "d": 60
+    },
+    "left": {
+      "x": 0,
+      "z": 65,
+      "w": 65,
+      "d": 250
+    },
+    "right": {
+      "x": 320,
+      "z": 60,
+      "w": 60,
+      "d": 205
+    },
+    "hob": {
+      "x": 258,
+      "z": 30,
+      "w": 80,
+      "d": 52
+    },
+    "sink": {
+      "x": 350,
+      "z": 165,
+      "w": 43,
+      "d": 65
+    },
+    "window": {
+      "z": 13,
+      "width": 120,
+      "height": 115,
+      "sill": 105
+    }
+  }
+}

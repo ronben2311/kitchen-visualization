@@ -1,0 +1,14 @@
+{
+  "name": "kitchen-visualization",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test layout.test.mjs apartment.test.mjs",
+    "check": "node --check app.js && node --check apartment.js && node --check apartment-3d.js && node --check living.js && node --check furniture-library.js && node --check server.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

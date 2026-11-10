@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f3ec">
+  <title>הבית שלי · הדמיית הדירה והמרפסת</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%232e493c'/%3E%3Cpath d='M10 10v20h20V10' fill='none' stroke='%23ede5d6' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three.module.js",
+        "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js",
+        "three/addons/controls/TransformControls.js": "/vendor/TransformControls.js",
+        "three/addons/geometries/RoundedBoxGeometry.js": "/vendor/RoundedBoxGeometry.js",
+        "three/addons/exporters/GLTFExporter.js": "/vendor/GLTFExporter.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-top-bar">
+        <a class="brand" href="/" aria-label="הבית שלי, מסך ראשי">
+          <span class="brand-mark" aria-hidden="true">Π</span>
+          <span>הבית שלי<small>APARTMENT STUDY</small></span>
+        </a>
+        <button id="export" class="export-btn sidebar-export-btn" title="שמירת תמונה">
+          <span>שמירת תמונה</span>
+          <span aria-hidden="true">↙</span>
+        </button>
+      </div>
+
+      <div class="eyebrow">מודל עבודה לפי השרטוט</div>
+      <h1>הבית שלך.<br><em>מקום להמשיך ממנו.</em></h1>
+      <p class="intro">הדירה והמרפסת לצד המטבח והסלון החדש. המבנה נבנה לפי המידות והפתחים שסומנו בשרטוט.</p>
+      <div class="chips"><span>דירה ומרפסת</span><span>סלון 420×585</span><span>פינת אוכל עגולה</span><span>טלוויזיה 55″</span></div>
+
+      <section class="storage-card" aria-labelledby="storage-heading">
+        <div class="storage-header">
+          <div>
+            <h2 id="storage-heading">💾 שמירה בדפדפן (Client Storage)</h2>
+            <small id="autosave-status" class="autosave-status">נשמר אוטומטית בדפדפן ✓</small>
+          </div>
+          <button id="reset-all-storage-btn" type="button" class="tiny-btn danger-btn" title="איפוס מלא לברירת מחדל">איפוס הכל</button>
+        </div>
+        <div class="slot-save-row">
+          <input id="slot-name-input" type="text" class="slot-name-input" placeholder="שם גרסה (למשל: בלי ארון מעל קפה)..." aria-label="שם גרסה לשמירה">
+          <button id="save-slot-btn" type="button" class="slot-save-btn">שמור גרסה +</button>
+        </div>
+        <div id="saved-slots-list" class="saved-slots-list" aria-live="polite"></div>
+        <div class="storage-file-actions">
+          <button id="backup-export-btn" type="button" class="tiny-btn" title="שמור קובץ גיבוי של העיצוב למחשב">⬇ גיבוי לקובץ</button>
+          <label class="tiny-btn file-label-btn" title="טען קובץ עיצוב שמור מהמחשב">
+            ⬆ טעינה מקובץ
+            <input id="backup-import-input" type="file" accept=".json,application/json" hidden>
+          </label>
+        </div>
+      </section>
+
+      <section class="control-section" aria-labelledby="scope-heading">
+        <div class="section-heading"><h2 id="scope-heading">מה להציג?</h2><span>01</span></div>
+        <div class="scope-tabs" role="group" aria-label="בחירת אזור">
+          <button data-scope="apartment" class="active" aria-pressed="true">הדירה והמרפסת</button>
+          <button data-scope="kitchen" aria-pressed="false">המטבח בלבד</button>
+        </div>
+        <label class="focus-label" for="room-focus">התמקדות בחדר</label>
+        <select id="room-focus"><option value="">כל הדירה</option></select>
+        <div class="scene-options">
+          <label><input id="cutaway" type="checkbox" checked> קירות חתוכים להצצה פנימה</label>
+          <label><input id="furnished" type="checkbox" checked> הצגת המטבח המעוצב</label>
+          <label><input id="living-furnished" type="checkbox" checked> הצגת סלון מעוצב (420 × 585)</label>
+          <label><input id="dining-furnished" type="checkbox" checked> פינת אוכל עגולה (Ø 115 ס״מ)</label>
+        </div>
+      </section>
+
+      <section class="control-section" aria-labelledby="living-heading">
+        <div class="section-heading"><h2 id="living-heading">סידור וריהוט הסלון</h2><span>02</span></div>
+        <div class="layout-presets" role="group" aria-label="כיוון הסלון">
+          <button class="preset-btn active" data-preset="east-sofa" aria-pressed="true">
+            <b>ספה במזרח</b><span>טלוויזיה 55″ במערב</span>
+          </button>
+          <button class="preset-btn" data-preset="west-sofa" aria-pressed="false">
+            <b>ספה במערב</b><span>טלוויזיה 55″ במזרח</span>
+          </button>
+        </div>
+
+        <label class="focus-label" for="speakers-select">רמקולים וסאונד</label>
+        <select id="speakers-select">
+          <option value="stereo">סטריאו מדפי + סאב לצד המזנון (מומלץ ונקי)</option>
+          <option value="soundbar">סאונד-בר דק תלוי (מינימליסטי ללא תפיסת מקום)</option>
+          <option value="surround">4 רמקולים היקפיים (הכנה עליונה לבחינה)</option>
+          <option value="none">ללא רמקולים</option>
+        </select>
+
+        <div class="furniture-move-card">
+          <div class="move-card-header">
+            <span class="move-card-badge">מצב עריכה אינטראקטיבי</span>
+            <strong>✥ הזזה וסיבוב רהיטים</strong>
+            <p>גרור רהיטים כדי להזיז, או סובב אותם במעגל</p>
+          </div>
+          <button id="toggle-move-btn" type="button" class="move-toggle-btn" aria-pressed="false">
+            <span class="move-toggle-indicator"></span>
+            <span id="move-btn-label">הפעל עריכת רהיטים</span>
+          </button>
+          <div id="drag-status" class="drag-status" hidden>
+            <div class="transform-mode-switcher" role="group" aria-label="מצב עריכה">
+              <button id="mode-translate-btn" type="button" class="mode-tab active" aria-pressed="true">☩ הזזה</button>
+              <button id="mode-rotate-btn" type="button" class="mode-tab" aria-pressed="false">↻ סיבוב (מעגל)</button>
+            </div>
+            <div class="selected-pill">
+              <span class="pulse-dot"></span>
+              <span id="selected-furniture-name">לחץ על רהיט במודל</span>
+            </div>
+            <div class="quick-rotate-group">
+              <span class="quick-rotate-label">סיבוב מהיר:</span>
+              <button id="rotate-left-btn" type="button" class="tiny-btn" title="סובב 45° שמאלה">⟲ 45°-</button>
+              <button id="rotate-right-btn" type="button" class="tiny-btn" title="סובב 45° ימינה">⟳ 45°+</button>
+              <button id="rotate-90-btn" type="button" class="tiny-btn" title="סובב 90°">90°</button>
+              <button id="reset-positions-btn" type="button" class="tiny-btn" title="החזר את כל הרהיטים למיקום המקורי">איפוס</button>
+            </div>
+            <div id="item-inspector" class="item-inspector" hidden>
+              <div class="inspector-header">
+                <strong id="inspector-title">שינוי מידות וצבע</strong>
+                <div class="inspector-actions">
+                  <button id="duplicate-item-btn" type="button" class="tiny-btn" title="שכפל פריט זה">שכפול ⧉</button>
+                  <button id="delete-item-btn" type="button" class="tiny-btn danger-btn" title="מחק פריט זה">מחיקה 🗑️</button>
+                </div>
+              </div>
+              <div class="dim-grid">
+                <label class="dim-field">
+                  <span>רוחב (ס״מ)</span>
+                  <input id="item-w" type="number" min="15" max="500" step="5" value="100">
+                </label>
+                <label class="dim-field">
+                  <span>אורך/עומק (ס״מ)</span>
+                  <input id="item-d" type="number" min="15" max="500" step="5" value="100">
+                </label>
+                <label class="dim-field">
+                  <span>גובה (ס״מ)</span>
+                  <input id="item-h" type="number" min="2" max="300" step="2" value="80">
+                </label>
+                <label class="dim-field">
+                  <span>גובה מהרצפה</span>
+                  <input id="item-elev" type="number" min="0" max="240" step="5" value="0">
+                </label>
+              </div>
+              <div class="inspector-color-row">
+                <label for="item-color">צבע הפריט:</label>
+                <div class="color-swatches-inline">
+                  <button type="button" class="mini-swatch" data-item-color="#2e6f68" style="background:#2e6f68" title="טורקיז עמוק"></button>
+                  <button type="button" class="mini-swatch" data-item-color="#d96b52" style="background:#d96b52" title="טרקוטה"></button>
+                  <button type="button" class="mini-swatch" data-item-color="#e0a93b" style="background:#e0a93b" title="חרדל"></button>
+                  <button type="button" class="mini-swatch" data-item-color="#b88959" style="background:#b88959" title="עץ אלון"></button>
+                  <button type="button" class="mini-swatch" data-item-color="#7c5638" style="background:#7c5638" title="עץ אגוז"></button>
+                  <button type="button" class="mini-swatch" data-item-color="#dcd4c6" style="background:#dcd4c6" title="שמנת / חול"></button>
+                  <button type="button" class="mini-swatch" data-item-color="#28312e" style="background:#28312e" title="שחור פחם"></button>
+                  <input id="item-color" type="color" value="#b88959" title="בחר צבע חופשי">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="control-section" aria-labelledby="library-heading">
+        <div class="section-heading"><h2 id="library-heading">ספריית רהיטים ופריטים (+40)</h2><span>03</span></div>
+        <p class="library-sub">בחר חדר יעד ולחץ על כל פריט כדי להוסיף אותו לדירה. לאחר ההוספה אפשר להזיז, לסובב ולשנות רוחב/אורך/גובה וצבע.</p>
+        <div class="library-target-row">
+          <label for="library-target-room">הוסף לחדר:</label>
+          <select id="library-target-room">
+            <option value="auto">מרכז המבט הנוכחי</option>
+            <option value="living">סלון (חדר מגורים)</option>
+            <option value="bedroom-1">חדר שינה הורים (מס׳ 1)</option>
+            <option value="safe-room">ממ״ד (חדר שינה 2)</option>
+            <option value="bedroom-3">חדר שינה 3 (ילדים/עבודה)</option>
+            <option value="kitchen">מטבח</option>
+            <option value="dining">פינת אוכל</option>
+            <option value="balcony">מרפסת</option>
+            <option value="bath">חדר רחצה</option>
+            <option value="utility">מרפסת שירות / כביסה</option>
+          </select>
+        </div>
+        <input id="library-search" type="search" class="library-search" placeholder="חיפוש פריט (למשל: מיטה, גיטרה, פטיפון, מחשב, ארון...)" aria-label="חיפוש רהיט בספרייה">
+        <div id="library-categories" class="library-categories" role="tablist" aria-label="קטגוריות רהיטים"></div>
+        <div id="library-grid" class="library-grid" role="region" aria-label="רשימת רהיטים להוספה"></div>
+        <div class="library-footer-bar">
+          <span id="placed-count-label">0 פריטים נוספו</span>
+          <button id="clear-added-btn" type="button" class="tiny-btn" hidden>ניקוי כל התוספות</button>
+        </div>
+      </section>
+
+      <section class="control-section" aria-labelledby="material-heading">
+        <div class="section-heading"><h2 id="material-heading">צבעי הבית</h2><span>03</span></div>
+        <div class="palettes" role="group" aria-label="בחירת חומרים">
+          <button class="palette active" data-palette="colorful" aria-pressed="true">
+            <span class="swatch colorful"></span><span>צבעוני וחם<small>טורקיז, טרקוטה, חרדל ואלון</small></span><span class="selected-mark">✓</span>
+          </button>
+          <button class="palette" data-palette="sand" aria-pressed="false">
+            <span class="swatch sand"></span><span>חול ואלון<small>טבעי ורגוע</small></span><span class="selected-mark">✓</span>
+          </button>
+          <button class="palette" data-palette="light" aria-pressed="false">
+            <span class="swatch light"></span><span>לבן ופשתן<small>בהיר ואוורירי</small></span><span class="selected-mark">✓</span>
+          </button>
+          <button class="palette" data-palette="dark" aria-pressed="false">
+            <span class="swatch dark"></span><span>זית ואגוז<small>עמוק ועוטף</small></span><span class="selected-mark">✓</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="control-section" aria-labelledby="bg-heading">
+        <div class="section-heading"><h2 id="bg-heading">צבע רקע המסך (Dark / Light)</h2><span>04</span></div>
+        <div class="bg-palette-selector" role="group" aria-label="בחירת צבע רקע">
+          <button class="bg-choice active" data-bg="#1c211e" title="כהה נעים (ברירת מחדל, מונע סנוור)">
+            <span class="bg-color-dot" style="background:#1c211e"></span> כהה נעים
+          </button>
+          <button class="bg-choice" data-bg="#101413" title="לילה עמוק">
+            <span class="bg-color-dot" style="background:#101413"></span> שחור עמוק
+          </button>
+          <button class="bg-choice" data-bg="#3c4440" title="אפור עדין">
+            <span class="bg-color-dot" style="background:#3c4440"></span> אפור גרפיט
+          </button>
+          <button class="bg-choice" data-bg="#eeece3" title="בהיר מקורי">
+            <span class="bg-color-dot" style="background:#eeece3"></span> בהיר
+          </button>
+        </div>
+        <div class="custom-bg-row">
+          <label for="bg-color-picker">צבע מותאם אישית:</label>
+          <input id="bg-color-picker" type="color" value="#1c211e" title="בחר צבע רקע חופשי">
+        </div>
+      </section>
+
+      <section class="control-section" aria-labelledby="layout-heading">
+        <div class="section-heading"><h2 id="layout-heading">מה כלול במודל</h2><span>05</span></div>
+        <ul class="design-list">
+          <li><b>חלונות מעודכנים</b><span>חלונות חדרים ומטבח: <b>125 × 150 ס״מ</b> (סף 100), ויטרינה: <b>300 × 255 ס״מ</b>, הורים צפון: <b>200 × 230 ס״מ</b></span></li>
+          <li><b>סלון</b><span>ספה ישרה ל-3, כורסה, שולחנות עגולים, שטיח, קיר סרגלים ומזנון צף לטלוויזיה 55″</span></li>
+          <li><b>פינת אוכל</b><span>שולחן עגול Ø 115 ס״מ עם 4 כיסאות ומנורת תליה פתוח לחלל המטבח</span></li>
+          <li><b>מטבח</b><span>נגרות היקפית, ללא אי וללא שולחן מפריע במרכז</span></li>
+          <li><b>מבט ומידות</b><span>מבט־על תלת־ממדי ותוכנית בכיוון השרטוט</span></li>
+        </ul>
+      </section>
+      <div class="metric-grid">
+        <div><strong>125 × 150<span>ס״מ</span></strong><small>חלונות חדרים ומטבח</small></div>
+        <div><strong>420 × 585<span>ס״מ</span></strong><small>חדר מגורים (סלון)</small></div>
+        <div><strong>380 × 333<span>ס״מ</span></strong><small>מטבח מסומן בשרטוט</small></div>
+      </div>
+      <details class="notes">
+        <summary>מידות, הנחות ודיוק ההדמיה</summary>
+        <p>מידות מסומנות נלקחו מהשרטוט. מיקום חלק מהפתחים, פינות ומידות שלא סומנו במפורש הוערכו באופן גרפי. הסימן ≈ מציין מידה משוערת.</p>
+        <p>גובה הקירות 270 ס״מ וגובה מעקה המרפסת 110 ס״מ הם הנחות. יש לאמת את גובה אדן חלון המטבח, כיוון פתיחת הדלתות וכל פרטי הביצוע.</p>
+        <p>בשרטוט החלון מימין למטבח. כשמסתכלים אל המטבח מכיוון הסלון, הוא נראה משמאל — שינוי זווית, לא שיקוף. מבט־העל תואם לכיוון השרטוט.</p>
+        <p>המטבח פתוח לפינת האוכל; 333 ס״מ הוא אורך הקיר השמאלי, לא עומק של חדר סגור. מיקום האינדוקציה הוערך לפי הסמל בשרטוט.</p>
+        <p>זהו מודל עבודה להמחשה ולהמשך תכנון, לא תוכנית לביצוע. יש לאמת מידות, פתחים ותשתיות עם אנשי מקצוע. מודל ה־GLB נשמר במטרים; נתוני התוכנית בסנטימטרים.</p>
+      </details>
+      <div class="model-downloads">
+        <button id="export-model" type="button">הורדת מודל 3D לעריכה · GLB</button>
+        <button id="export-data" type="button">הורדת נתוני התוכנית · JSON</button>
+      </div>
+      <div class="sidebar-footer">CONCEPT A <span>אולגה · חדרה</span></div>
+    </aside>
+
+    <section class="viewer" aria-label="הדמיית הדירה והמרפסת">
+      <div class="viewer-bar">
+        <div class="view-tabs" role="group" aria-label="מצב תצוגה">
+          <button data-view="perspective" class="active" aria-pressed="true">תלת־ממד</button>
+          <button data-view="top" aria-pressed="false">מבט־על 3D</button>
+          <button data-view="interior" aria-pressed="false">מתוך המטבח</button>
+          <button data-view="plan" aria-pressed="false">תוכנית ומידות</button>
+        </div>
+        <div class="viewer-bar-actions">
+          <button id="theme-toggle" class="theme-toggle-btn" title="החלפת רקע כהה / בהיר" aria-pressed="true">🌙 רקע כהה</button>
+          <span class="viewer-tag">קונספט עיצובי</span>
+        </div>
+      </div>
+      <div id="scene" tabindex="0" aria-label="מודל תלת ממדי. גרירה לסיבוב וגלילה לקירוב. ניתן גם להשתמש בכפתורי הסיבוב והזום."></div>
+      <div id="plan" hidden></div>
+      <div class="orientation" title="החץ מצביע אל ראש השרטוט; אין הכרח שזהו כיוון צפון">
+        <span id="orientation-arrow" aria-hidden="true">↑</span><span>לראש השרטוט<br><small>לא מציין צפון</small></span>
+      </div>
+      <div id="loading" role="status">בונה את הדירה שלך…</div>
+      <div id="error" role="alert" hidden></div>
+      <div id="move-guide-banner" class="move-guide-banner" hidden>
+        <div class="banner-mode-switcher">
+          <button id="banner-translate-btn" type="button" class="banner-tab active" aria-pressed="true">☩ הזזה</button>
+          <button id="banner-rotate-btn" type="button" class="banner-tab" aria-pressed="false">↻ סיבוב (מעגל)</button>
+        </div>
+        <span id="banner-text">גרור את החיצים כדי להזיז, או עבור לסיבוב</span>
+        <button id="banner-rotate-quick" type="button" class="banner-quick-btn" title="סובב 45 מעלות">סובב 45°</button>
+        <button id="close-move-guide" type="button" class="banner-close-btn">סיום עריכה ✓</button>
+      </div>
+      <div class="scene-caption">
+        <span class="caption-line"></span>
+        <div><span id="palette-name">חול ואלון</span><small id="view-description">כל הדירה והמרפסת · ריהוט במטבח בלבד</small></div>
+      </div>
+      <div class="viewer-controls">
+        <button id="viewer-move-btn" class="viewer-move-toggle" title="הפעלת הזזת רהיטים עם העכבר" aria-pressed="false">
+          <span class="btn-icon">✥</span>
+          <span>הזזת רהיטים</span>
+        </button>
+        <button id="rotate" title="סיבוב אוטומטי" aria-label="סיבוב אוטומטי" aria-pressed="false">↻</button>
+        <button id="zoom-in" title="קירוב" aria-label="קירוב">+</button>
+        <button id="zoom-out" title="הרחקה" aria-label="הרחקה">−</button>
+        <button id="reset" title="איפוס מבט" aria-label="איפוס מבט">⌂</button>
+        <label class="dimensions-toggle"><input id="dimensions" type="checkbox" checked> שמות ומידות</label>
+      </div>
+      <p class="interaction-hint" id="hint">גרירה לסיבוב · גלילה לקירוב · לחיצה ימנית להזזה</p>
+    </section>
+  </main>
+
+  <footer class="footer"><span><span class="dot"></span> מבוסס על השרטוט שהעלית</span><span>כל המידות בס״מ · להמחשה בלבד, לא לביצוע</span></footer>
+  <noscript><p class="noscript">יש להפעיל JavaScript כדי לצפות בהדמיה.</p></noscript>
+  <script type="module">
+    import('/app.js?v=' + Date.now()).catch(error => {
+      console.error('Unable to start kitchen visualization:', error);
+      document.querySelector('#loading').hidden = true;
+      const message = document.querySelector('#error');
+      message.hidden = false;
+      message.textContent = 'לא ניתן לטעון את ההדמיה. יש להפעיל npm install ואז npm start ולפתוח את הכתובת המקומית. פרטים במסוף.';
+    });
+  </script>
+</body>
+</html>
