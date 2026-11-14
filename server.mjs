@@ -12,6 +12,7 @@ const routes = new Map([
   ['/apartment.js', 'apartment.js'],
   ['/apartment-3d.js', 'apartment-3d.js'],
   ['/living.js', 'living.js'],
+  ['/kitchen-layouts.js', 'kitchen-layouts.js'],
   ['/furniture-library.js', 'furniture-library.js'],
   ['/styles.css', 'styles.css'],
   ['/vendor/three.module.js', 'node_modules/three/build/three.module.js'],

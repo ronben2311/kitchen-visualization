@@ -30,7 +30,7 @@ export const apartment = {
 
 export const rooms = [
   { id: 'kitchen', name: 'מטבח', label: [190, 205], dimensions: 'רוחב 380 · קיר 333', measured: true, furnished: true },
-  { id: 'dining', name: 'פינת אוכל · פנויה', label: [190, 440], dimensions: 'ללא שולחן', measured: false },
+  { id: 'dining', name: 'פינת אוכל', label: [190, 440], dimensions: 'עגולה Ø 115', measured: false },
   { id: 'living', name: 'חדר מגורים', label: [22, 750], dimensions: '420 × 585', measured: true },
   { id: 'entry', name: 'כניסה', label: [-105, 412], dimensions: 'פתח 100', measured: true },
   { id: 'bedroom-3', name: 'חדר שינה 3', label: [-338, 753], dimensions: '280 × 330', measured: true, polygon: rectangle(-478, 588, 280, 330) },
@@ -63,7 +63,7 @@ export const livingRoom = {
   armchair: { width: 84, depth: 82, height: 78 },
   rug: { width: 240, depth: 290 },
   coffeeTable: { mainDiameter: 84, sideDiameter: 54, height: 40 },
-  diningTable: { x: 195, z: 405, diameter: 115, height: 75, chairs: 4 },
+  diningTable: { x: 270, z: 375, diameter: 115, height: 75, chairs: 4 },
   surroundPoints: [
     { id: 'surround-nw', x: -180, z: 895, y: 245, label: 'נקודת רמקול צפון־מערב' },
     { id: 'surround-sw', x: -180, z: 608, y: 245, label: 'נקודת רמקול דרום־מערב' },
@@ -72,22 +72,22 @@ export const livingRoom = {
   ],
   presets: {
     'east-sofa': {
-      name: 'ספה במזרח · טלוויזיה במערב',
-      sofa: { x: 183, z: 750, rotY: -Math.PI / 2 },
-      tvWall: { x: -167, z: 750, rotY: Math.PI / 2 },
-      armchair: { x: -35, z: 618, rotY: Math.PI * 0.72 },
+      name: 'ספה בצפון · טלוויזיה בדרום',
+      sofa: { x: -135, z: 710, rotY: Math.PI / 2 },
+      tvWall: { x: 225, z: 745, rotY: -Math.PI / 2 },
+      armchair: { x: -15, y: 35, z: 850, rotY: 2.2619467105846507 },
       coffeeTable: { x: 52, z: 750, rotY: 0 },
-      rug: { x: 58, z: 750, rotY: 0 },
+      rug: { x: -14, z: 750, rotY: Math.PI },
       lamp: { x: 198, z: 886, rotY: -Math.PI * 0.75 },
       plant: { x: -158, z: 888, rotY: 0 },
     },
     'west-sofa': {
-      name: 'ספה במערב · טלוויזיה במזרח',
-      sofa: { x: -139, z: 750, rotY: Math.PI / 2 },
-      tvWall: { x: 211, z: 750, rotY: -Math.PI / 2 },
-      armchair: { x: 79, z: 618, rotY: -Math.PI * 0.72 },
+      name: 'ספה בדרום · טלוויזיה בצפון',
+      sofa: { x: -135, z: 710, rotY: Math.PI / 2 },
+      tvWall: { x: 225, z: 745, rotY: -Math.PI / 2 },
+      armchair: { x: -15, y: 35, z: 850, rotY: Math.PI * 0.72 },
       coffeeTable: { x: -8, z: 750, rotY: Math.PI },
-      rug: { x: -14, z: 750, rotY: 0 },
+      rug: { x: -14, z: 750, rotY: Math.PI },
       lamp: { x: -154, z: 886, rotY: Math.PI * 0.75 },
       plant: { x: 202, z: 888, rotY: 0 },
     },
@@ -190,6 +190,10 @@ export function apartmentPlanSvg({
   speakers = 'stereo',
   customPositions = null,
   placedItems = [],
+  hiddenLivingItems = [],
+  diningDiameter = 115,
+  diningChairs = 4,
+  diningColor = null,
 } = {}) {
   const points = polygon => polygon.map(([x, z]) => `${x},${-z}`).join(' ');
   const strokes = walls.map(w => {
@@ -212,7 +216,7 @@ export function apartmentPlanSvg({
   }).join('');
   const labels = dimensions ? rooms.map(r => {
     const name = r.id === 'dining' && diningFurnished ? 'פינת אוכל עגולה' : r.name;
-    const dimText = r.id === 'dining' && diningFurnished ? 'Ø 115 ס״מ' : r.dimensions;
+    const dimText = r.id === 'dining' && diningFurnished ? `Ø ${diningDiameter || 115} ס״מ` : r.dimensions;
     return `<g data-room="${r.id}" transform="translate(${r.label[0]},${-r.label[1]})" text-anchor="middle">
     <text font-size="${r.id === 'hall' ? 15 : 19}">${name}</text>
     <text class="room-dimension" y="27" font-size="16" fill="#73826e" direction="${/[\u0590-\u05ff]/.test(dimText) ? 'rtl' : 'ltr'}">${dimText}</text>
@@ -263,45 +267,56 @@ export function apartmentPlanSvg({
     </g>`;
   })();
 
+  const isHidden = id => hiddenLivingItems.includes(id);
+
   const livingSvg = livingFurnished ? `<g data-furniture="living" data-layout="${livingLayout}">
-    <g transform="translate(${rugP.x},${-rugP.z}) rotate(${deg(rugP.rotY)})">
+    ${isHidden('rug') ? '' : `<g transform="translate(${rugP.x},${-rugP.z}) rotate(${deg(rugP.rotY)})">
       <rect x="-120" y="-145" width="240" height="290" rx="8" fill="#efe6d5" stroke="#c8b89e" stroke-width="1.5"/>
       <rect x="-102" y="-125" width="95" height="115" rx="4" fill="#e09f67" opacity="0.35"/>
       <rect x="5" y="-15" width="98" height="125" rx="4" fill="#6b9e94" opacity="0.32"/>
       <circle cx="-25" cy="55" r="48" fill="#d96b52" opacity="0.28"/>
-    </g>
-    <g data-item="sofa" transform="translate(${sofaP.x},${-sofaP.z}) rotate(${deg(sofaP.rotY)})" stroke="#2d4742" stroke-width="1.4">
+    </g>`}
+    ${isHidden('sofa') ? '' : `<g data-item="sofa" transform="translate(${sofaP.x},${-sofaP.z}) rotate(${deg(sofaP.rotY)})" stroke="#2d4742" stroke-width="1.4">
       <rect x="-113" y="-47" width="226" height="94" rx="12" fill="${sofaColor}"/>
       <rect x="-113" y="-47" width="226" height="24" rx="8" fill="#39635c"/>
       <rect x="-113" y="-47" width="22" height="94" rx="8" fill="#39635c"/>
       <rect x="91" y="-47" width="22" height="94" rx="8" fill="#39635c"/>
       <rect x="-86" y="-18" width="26" height="26" rx="6" fill="#d96b52" transform="rotate(-12 -73 -5)"/>
       <rect x="58" y="-18" width="26" height="26" rx="6" fill="#e2af48" transform="rotate(14 71 -5)"/>
-    </g>
-    <g data-item="armchair" transform="translate(${chairP.x},${-chairP.z}) rotate(${deg(chairP.rotY)})" stroke="#7d3b2a" stroke-width="1.3">
+    </g>`}
+    ${isHidden('armchair') ? '' : `<g data-item="armchair" transform="translate(${chairP.x},${-chairP.z}) rotate(${deg(chairP.rotY)})" stroke="#7d3b2a" stroke-width="1.3">
       <rect x="-42" y="-41" width="84" height="82" rx="16" fill="${chairColor}"/>
       <rect x="-42" y="-41" width="84" height="20" rx="9" fill="#b34e37"/>
       <rect x="-16" y="-14" width="32" height="22" rx="6" fill="#f2dec1"/>
-    </g>
-    <g data-item="coffee-table" transform="translate(${tableP.x},${-tableP.z}) rotate(${deg(tableP.rotY)})" stroke="#6d563c" stroke-width="1.2">
+    </g>`}
+    ${isHidden('coffeeTable') ? '' : `<g data-item="coffee-table" transform="translate(${tableP.x},${-tableP.z}) rotate(${deg(tableP.rotY)})" stroke="#6d563c" stroke-width="1.2">
       <circle cx="-10" cy="-12" r="42" fill="#c79d6d"/>
       <circle cx="24" cy="24" r="27" fill="#d97b5e"/>
-    </g>
-    <g data-item="tv-wall" transform="translate(${tvP.x},${-tvP.z}) rotate(${deg(tvP.rotY)})" stroke="#5c4938" stroke-width="1.2">
+    </g>`}
+    ${isHidden('tvWall') ? '' : `<g data-item="tv-wall" transform="translate(${tvP.x},${-tvP.z}) rotate(${deg(tvP.rotY)})" stroke="#5c4938" stroke-width="1.2">
       <rect x="-100" y="-21" width="200" height="42" rx="5" fill="#b98b5e"/>
       <rect x="-61.5" y="-18" width="123" height="6" rx="2" fill="#1e2624" data-appliance="tv-55"/>
-    </g>
+    </g>`}
     ${speakersSvg}
   </g>` : '';
 
-  const diningSvg = diningFurnished ? `<g data-furniture="dining" transform="translate(${diningP.x},${-diningP.z})" stroke="#5e4b36" stroke-width="1.3">
-    ${[45, 135, 225, 315].map((angle, idx) => {
+  const diningDiam = Number(diningDiameter) || 115;
+  const numChairs = Number(diningChairs) || 4;
+  const dRadius = diningDiam / 2;
+  const chairRadius = dRadius + 8;
+  const dRotDeg = deg(diningP.rotY || 0);
+  const chairColor1 = diningColor || '#d1684e';
+  const chairColor2 = diningColor ? '#4a7c74' : '#4a7c74';
+
+  const diningSvg = diningFurnished && !isHidden('dining') ? `<g data-furniture="dining" transform="translate(${diningP.x},${-diningP.z}) rotate(${dRotDeg})" stroke="#5e4b36" stroke-width="1.3">
+    ${Array.from({ length: numChairs }, (_, idx) => {
+      const angle = (idx * 360 / numChairs) + (180 / numChairs);
       const rad = angle * Math.PI / 180;
-      const cx = Math.cos(rad) * 66, cy = Math.sin(rad) * 66;
-      const fill = idx % 2 === 0 ? '#d1684e' : '#4a7c74';
+      const cx = Math.cos(rad) * chairRadius, cy = Math.sin(rad) * chairRadius;
+      const fill = idx % 2 === 0 ? chairColor1 : chairColor2;
       return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="22" fill="${fill}"/>`;
     }).join('')}
-    <circle cx="0" cy="0" r="57.5" fill="#c89d6c"/>
+    <circle cx="0" cy="0" r="${dRadius.toFixed(1)}" fill="#c89d6c"/>
     <circle cx="0" cy="0" r="14" fill="#e2af48"/>
   </g>` : '';
 

@@ -10,11 +10,11 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "/vendor/three.module.js",
-        "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js",
-        "three/addons/controls/TransformControls.js": "/vendor/TransformControls.js",
-        "three/addons/geometries/RoundedBoxGeometry.js": "/vendor/RoundedBoxGeometry.js",
-        "three/addons/exporters/GLTFExporter.js": "/vendor/GLTFExporter.js"
+        "three": "https://esm.sh/three@0.180.0",
+        "three/addons/controls/OrbitControls.js": "https://esm.sh/three@0.180.0/addons/controls/OrbitControls.js",
+        "three/addons/controls/TransformControls.js": "https://esm.sh/three@0.180.0/addons/controls/TransformControls.js",
+        "three/addons/geometries/RoundedBoxGeometry.js": "https://esm.sh/three@0.180.0/addons/geometries/RoundedBoxGeometry.js",
+        "three/addons/exporters/GLTFExporter.js": "https://esm.sh/three@0.180.0/addons/exporters/GLTFExporter.js"
       }
     }
   </script>
@@ -22,21 +22,67 @@
 <body>
   <main class="workspace">
     <aside class="sidebar">
-      <div class="sidebar-top-bar">
-        <a class="brand" href="/" aria-label="הבית שלי, מסך ראשי">
-          <span class="brand-mark" aria-hidden="true">Π</span>
-          <span>הבית שלי<small>APARTMENT STUDY</small></span>
-        </a>
-        <button id="export" class="export-btn sidebar-export-btn" title="שמירת תמונה">
-          <span>שמירת תמונה</span>
-          <span aria-hidden="true">↙</span>
+      <div class="furniture-move-card furniture-move-card-compact">
+        <button id="toggle-move-btn" type="button" class="move-toggle-btn" aria-pressed="false">
+          <span class="move-toggle-indicator"></span>
+          <span id="move-btn-label">הפעל עריכת רהיטים</span>
         </button>
+        <div id="drag-status" class="drag-status" hidden>
+          <div class="transform-mode-switcher" role="group" aria-label="מצב עריכה">
+            <button id="mode-translate-btn" type="button" class="mode-tab active" aria-pressed="true">☩ הזזה</button>
+            <button id="mode-rotate-btn" type="button" class="mode-tab" aria-pressed="false">↻ סיבוב (מעגל)</button>
+          </div>
+          <div class="selected-pill">
+            <span class="pulse-dot"></span>
+            <span id="selected-furniture-name">לחץ על רהיט במודל</span>
+          </div>
+          <div class="quick-rotate-group">
+            <span class="quick-rotate-label">סיבוב מהיר:</span>
+            <button id="rotate-left-btn" type="button" class="tiny-btn" title="סובב 45° שמאלה">⟲ 45°-</button>
+            <button id="rotate-right-btn" type="button" class="tiny-btn" title="סובב 45° ימינה">⟳ 45°+</button>
+            <button id="rotate-90-btn" type="button" class="tiny-btn" title="סובב 90°">90°</button>
+            <button id="reset-positions-btn" type="button" class="tiny-btn" title="החזר את כל הרהיטים למיקום המקורי">איפוס</button>
+          </div>
+          <div id="item-inspector" class="item-inspector" hidden>
+            <div class="inspector-header">
+              <strong id="inspector-title">שינוי מידות וצבע</strong>
+              <div class="inspector-actions">
+                <button id="duplicate-item-btn" type="button" class="tiny-btn" title="שכפל פריט זה">שכפול ⧉</button>
+                <button id="delete-item-btn" type="button" class="tiny-btn danger-btn" title="מחק פריט זה">מחיקה 🗑️</button>
+              </div>
+            </div>
+            <div class="dim-grid">
+              <label class="dim-field"><span>רוחב (ס״מ)</span><input id="item-w" type="number" min="15" max="500" step="5" value="100"></label>
+              <label class="dim-field"><span>אורך/עומק (ס״מ)</span><input id="item-d" type="number" min="15" max="500" step="5" value="100"></label>
+              <label class="dim-field"><span>גובה (ס״מ)</span><input id="item-h" type="number" min="2" max="300" step="2" value="80"></label>
+              <label class="dim-field"><span>גובה מהרצפה</span><input id="item-elev" type="number" min="0" max="240" step="5" value="0"></label>
+            </div>
+            <div id="inspector-chairs-row" class="inspector-chairs-row" hidden>
+              <label for="item-chairs-select">מספר כיסאות:</label>
+              <select id="item-chairs-select" class="tuning-select">
+                <option value="2">2 כיסאות (אינטימי)</option>
+                <option value="3">3 כיסאות</option>
+                <option value="4" selected>4 כיסאות (משפחתי)</option>
+                <option value="6">6 כיסאות (מורחב)</option>
+                <option value="8">8 כיסאות</option>
+              </select>
+            </div>
+            <div class="inspector-color-row">
+              <label for="item-color">צבע הפריט:</label>
+              <div class="color-swatches-inline">
+                <button type="button" class="mini-swatch" data-item-color="#2e6f68" style="background:#2e6f68" title="טורקיז עמוק"></button>
+                <button type="button" class="mini-swatch" data-item-color="#d96b52" style="background:#d96b52" title="טרקוטה"></button>
+                <button type="button" class="mini-swatch" data-item-color="#e0a93b" style="background:#e0a93b" title="חרדל"></button>
+                <button type="button" class="mini-swatch" data-item-color="#b88959" style="background:#b88959" title="עץ אלון"></button>
+                <button type="button" class="mini-swatch" data-item-color="#7c5638" style="background:#7c5638" title="עץ אגוז"></button>
+                <button type="button" class="mini-swatch" data-item-color="#dcd4c6" style="background:#dcd4c6" title="שמנת / חול"></button>
+                <button type="button" class="mini-swatch" data-item-color="#28312e" style="background:#28312e" title="שחור פחם"></button>
+                <input id="item-color" type="color" value="#b88959" title="בחר צבע חופשי">
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-
-      <div class="eyebrow">מודל עבודה לפי השרטוט</div>
-      <h1>הבית שלך.<br><em>מקום להמשיך ממנו.</em></h1>
-      <p class="intro">הדירה והמרפסת לצד המטבח והסלון החדש. המבנה נבנה לפי המידות והפתחים שסומנו בשרטוט.</p>
-      <div class="chips"><span>דירה ומרפסת</span><span>סלון 420×585</span><span>פינת אוכל עגולה</span><span>טלוויזיה 55″</span></div>
 
       <section class="storage-card" aria-labelledby="storage-heading">
         <div class="storage-header">
@@ -56,6 +102,7 @@
         </div>
         <div id="saved-slots-list" class="saved-slots-list" aria-live="polite"></div>
         <div class="storage-file-actions">
+          <button id="export" type="button" class="tiny-btn" title="שמירת התצוגה הנוכחית כתמונה">שמירת תמונה ↙</button>
           <button id="backup-export-btn" type="button" class="tiny-btn" title="הורד קובץ JSON של העיצוב למחשב">⬇ שמירה לקובץ</button>
           <button id="backup-import-btn" type="button" class="tiny-btn" title="טען קובץ עיצוב שמור מהמחשב">⬆ טעינה מקובץ</button>
           <input id="backup-import-input" type="file" accept=".json,application/json" style="display:none">
@@ -78,14 +125,26 @@
         </div>
       </section>
 
+      <section class="control-section" aria-labelledby="kitchen-layout-heading">
+        <div class="section-heading"><h2 id="kitchen-layout-heading">סידורי מטבח</h2><span>02</span></div>
+        <div class="layout-presets kitchen-layout-presets" role="group" aria-label="בחירת סידור מטבח">
+          <button type="button" class="preset-btn" data-kitchen-layout="classic" aria-pressed="false">
+            <b>הסידור הקיים</b><span>כיריים בקיר האחורי, כיור ליד החלון</span>
+          </button>
+          <button type="button" class="preset-btn" data-kitchen-layout="open-shelves" aria-pressed="false">
+            <b>מדפים פתוחים</b><span>הכיור והכיריים נשארים במקומם</span>
+          </button>
+        </div>
+      </section>
+
       <section class="control-section" aria-labelledby="living-heading">
         <div class="section-heading"><h2 id="living-heading">סידור וריהוט הסלון</h2><span>02</span></div>
         <div class="layout-presets" role="group" aria-label="כיוון הסלון">
-          <button class="preset-btn active" data-preset="east-sofa" aria-pressed="true">
-            <b>ספה במזרח</b><span>טלוויזיה 55″ במערב</span>
+          <button class="preset-btn" data-preset="east-sofa" aria-pressed="false">
+            <b>ספה בצפון</b><span>טלוויזיה 55″ בדרום</span>
           </button>
-          <button class="preset-btn" data-preset="west-sofa" aria-pressed="false">
-            <b>ספה במערב</b><span>טלוויזיה 55″ במזרח</span>
+          <button class="preset-btn active" data-preset="west-sofa" aria-pressed="true">
+            <b>ספה בדרום</b><span>טלוויזיה 55″ בצפון</span>
           </button>
         </div>
 
@@ -97,74 +156,6 @@
           <option value="none">ללא רמקולים</option>
         </select>
 
-        <div class="furniture-move-card">
-          <div class="move-card-header">
-            <span class="move-card-badge">מצב עריכה אינטראקטיבי</span>
-            <strong>✥ הזזה וסיבוב רהיטים</strong>
-            <p>גרור רהיטים כדי להזיז, או סובב אותם במעגל</p>
-          </div>
-          <button id="toggle-move-btn" type="button" class="move-toggle-btn" aria-pressed="false">
-            <span class="move-toggle-indicator"></span>
-            <span id="move-btn-label">הפעל עריכת רהיטים</span>
-          </button>
-          <div id="drag-status" class="drag-status" hidden>
-            <div class="transform-mode-switcher" role="group" aria-label="מצב עריכה">
-              <button id="mode-translate-btn" type="button" class="mode-tab active" aria-pressed="true">☩ הזזה</button>
-              <button id="mode-rotate-btn" type="button" class="mode-tab" aria-pressed="false">↻ סיבוב (מעגל)</button>
-            </div>
-            <div class="selected-pill">
-              <span class="pulse-dot"></span>
-              <span id="selected-furniture-name">לחץ על רהיט במודל</span>
-            </div>
-            <div class="quick-rotate-group">
-              <span class="quick-rotate-label">סיבוב מהיר:</span>
-              <button id="rotate-left-btn" type="button" class="tiny-btn" title="סובב 45° שמאלה">⟲ 45°-</button>
-              <button id="rotate-right-btn" type="button" class="tiny-btn" title="סובב 45° ימינה">⟳ 45°+</button>
-              <button id="rotate-90-btn" type="button" class="tiny-btn" title="סובב 90°">90°</button>
-              <button id="reset-positions-btn" type="button" class="tiny-btn" title="החזר את כל הרהיטים למיקום המקורי">איפוס</button>
-            </div>
-            <div id="item-inspector" class="item-inspector" hidden>
-              <div class="inspector-header">
-                <strong id="inspector-title">שינוי מידות וצבע</strong>
-                <div class="inspector-actions">
-                  <button id="duplicate-item-btn" type="button" class="tiny-btn" title="שכפל פריט זה">שכפול ⧉</button>
-                  <button id="delete-item-btn" type="button" class="tiny-btn danger-btn" title="מחק פריט זה">מחיקה 🗑️</button>
-                </div>
-              </div>
-              <div class="dim-grid">
-                <label class="dim-field">
-                  <span>רוחב (ס״מ)</span>
-                  <input id="item-w" type="number" min="15" max="500" step="5" value="100">
-                </label>
-                <label class="dim-field">
-                  <span>אורך/עומק (ס״מ)</span>
-                  <input id="item-d" type="number" min="15" max="500" step="5" value="100">
-                </label>
-                <label class="dim-field">
-                  <span>גובה (ס״מ)</span>
-                  <input id="item-h" type="number" min="2" max="300" step="2" value="80">
-                </label>
-                <label class="dim-field">
-                  <span>גובה מהרצפה</span>
-                  <input id="item-elev" type="number" min="0" max="240" step="5" value="0">
-                </label>
-              </div>
-              <div class="inspector-color-row">
-                <label for="item-color">צבע הפריט:</label>
-                <div class="color-swatches-inline">
-                  <button type="button" class="mini-swatch" data-item-color="#2e6f68" style="background:#2e6f68" title="טורקיז עמוק"></button>
-                  <button type="button" class="mini-swatch" data-item-color="#d96b52" style="background:#d96b52" title="טרקוטה"></button>
-                  <button type="button" class="mini-swatch" data-item-color="#e0a93b" style="background:#e0a93b" title="חרדל"></button>
-                  <button type="button" class="mini-swatch" data-item-color="#b88959" style="background:#b88959" title="עץ אלון"></button>
-                  <button type="button" class="mini-swatch" data-item-color="#7c5638" style="background:#7c5638" title="עץ אגוז"></button>
-                  <button type="button" class="mini-swatch" data-item-color="#dcd4c6" style="background:#dcd4c6" title="שמנת / חול"></button>
-                  <button type="button" class="mini-swatch" data-item-color="#28312e" style="background:#28312e" title="שחור פחם"></button>
-                  <input id="item-color" type="color" value="#b88959" title="בחר צבע חופשי">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
       <section class="control-section" aria-labelledby="library-heading">
@@ -234,8 +225,94 @@
         </div>
       </section>
 
+      <section class="control-section" aria-labelledby="tuning-heading">
+        <div class="section-heading"><h2 id="tuning-heading">כוונון מתקדם והתאמה אישית (Tuning)</h2><span>05</span></div>
+        <div class="tuning-grid">
+          <div class="tuning-field">
+            <div class="tuning-label-row">
+              <label for="tune-cutaway-height">גובה חיתוך קירות (ס״מ):</label>
+              <span id="tune-cutaway-val">115</span>
+            </div>
+            <input id="tune-cutaway-height" type="range" min="40" max="270" step="5" value="115">
+          </div>
+
+          <div class="tuning-field">
+            <div class="tuning-label-row">
+              <label for="tune-sunlight">עוצמת תאורת יום ושמש:</label>
+              <span id="tune-sunlight-val">2.3</span>
+            </div>
+            <input id="tune-sunlight" type="range" min="0.5" max="5.0" step="0.1" value="2.3">
+          </div>
+
+          <div class="tuning-field">
+            <div class="tuning-label-row">
+              <label for="tune-warmth">תאורת אווירה פנימית (מנורות):</label>
+              <span id="tune-warmth-val">100%</span>
+            </div>
+            <input id="tune-warmth" type="range" min="0" max="250" step="10" value="100">
+          </div>
+
+          <div class="tuning-field">
+            <div class="tuning-label-row">
+              <label for="tune-tv-size">גודל טלוויזיה בסלון:</label>
+            </div>
+            <select id="tune-tv-size" class="tuning-select">
+              <option value="50">50 אינץ׳</option>
+              <option value="55" selected>55 אינץ׳ (ברירת מחדל)</option>
+              <option value="65">65 אינץ׳</option>
+              <option value="75">75 אינץ׳</option>
+              <option value="85">85 אינץ׳</option>
+            </select>
+          </div>
+
+          <div class="tuning-field">
+            <div class="tuning-label-row">
+              <label for="tune-dining-diam">קוטר שולחן אוכל (ס״מ):</label>
+              <span id="tune-dining-val">115</span>
+            </div>
+            <input id="tune-dining-diam" type="range" min="90" max="150" step="5" value="115">
+          </div>
+
+          <div class="tuning-field">
+            <div class="tuning-label-row">
+              <label for="tune-dining-chairs">מספר כיסאות פינת אוכל:</label>
+            </div>
+            <select id="tune-dining-chairs" class="tuning-select">
+              <option value="2">2 כיסאות (אינטימי)</option>
+              <option value="4" selected>4 כיסאות (משפחתי)</option>
+              <option value="6">6 כיסאות (מורחב)</option>
+            </select>
+          </div>
+
+          <div class="tuning-field-colors">
+            <div class="tuning-color-item">
+              <label for="tune-wall-color">צבע קירות הדירה:</label>
+              <div class="color-swatches-inline">
+                <input id="tune-wall-color" type="color" value="#deded2" title="בחר צבע קירות">
+                <button type="button" class="mini-swatch" data-wall-color="#deded2" style="background:#deded2" title="טיח בהיר מקורי"></button>
+                <button type="button" class="mini-swatch" data-wall-color="#f5f3ec" style="background:#f5f3ec" title="לבן חם"></button>
+                <button type="button" class="mini-swatch" data-wall-color="#e3dcce" style="background:#e3dcce" title="בז' חמים"></button>
+                <button type="button" class="mini-swatch" data-wall-color="#cad2c9" style="background:#cad2c9" title="מרווה עדין"></button>
+                <button type="button" class="mini-swatch" data-wall-color="#737976" style="background:#737976" title="גרפיט מודרני"></button>
+              </div>
+            </div>
+            <div class="tuning-color-item">
+              <label for="tune-floor-color">צבע ריצוף דירה:</label>
+              <div class="color-swatches-inline">
+                <input id="tune-floor-color" type="color" value="#e5e6e4" title="בחר צבע ריצוף">
+                <button type="button" class="mini-swatch" data-floor-color="#e5e6e4" style="background:#e5e6e4" title="אפור בהיר מאוד"></button>
+                <button type="button" class="mini-swatch" data-floor-color="#c4a57b" style="background:#c4a57b" title="פרקט אלון חם"></button>
+                <button type="button" class="mini-swatch" data-floor-color="#f0ece1" style="background:#f0ece1" title="אבן שמנת"></button>
+                <button type="button" class="mini-swatch" data-floor-color="#999b94" style="background:#999b94" title="בטון מוחלק"></button>
+                <button type="button" class="mini-swatch" data-floor-color="#464b48" style="background:#464b48" title="גרפיט כהה"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="control-section" aria-labelledby="layout-heading">
-        <div class="section-heading"><h2 id="layout-heading">מה כלול במודל</h2><span>05</span></div>
+        <div class="section-heading"><h2 id="layout-heading">מה כלול במודל</h2><span>06</span></div>
         <ul class="design-list">
           <li><b>חלונות מעודכנים</b><span>חלונות חדרים ומטבח: <b>125 × 150 ס״מ</b> (סף 100), ויטרינה: <b>300 × 255 ס״מ</b>, הורים צפון: <b>200 × 230 ס״מ</b></span></li>
           <li><b>סלון</b><span>ספה ישרה ל-3, כורסה, שולחנות עגולים, שטיח, קיר סרגלים ומזנון צף לטלוויזיה 55″</span></li>
@@ -308,7 +385,7 @@
         <button id="reset" title="איפוס מבט" aria-label="איפוס מבט">⌂</button>
         <label class="dimensions-toggle"><input id="dimensions" type="checkbox" checked> שמות ומידות</label>
       </div>
-      <p class="interaction-hint" id="hint">גרירה לסיבוב · גלילה לקירוב · לחיצה ימנית להזזה</p>
+      <p class="interaction-hint" id="hint">גרירה לסיבוב · גלילה לקירוב · לחיצה ימנית להזזה · רונן ב.</p>
     </section>
   </main>
 

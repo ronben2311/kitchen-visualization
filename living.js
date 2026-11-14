@@ -1,7 +1,17 @@
 import * as THREE from 'three';
 import { livingRoom, planToWorld } from './apartment.js';
 
-export function createLivingRoom({ palette = 'colorful' } = {}) {
+export function createLivingRoom({
+  palette = 'colorful',
+  tvSize = 55,
+  diningDiameter = 115,
+  diningChairs = 4,
+  diningColor = null,
+  diningTableColor = null,
+  diningHeight = 75,
+  interiorWarmth = 1.0,
+  hiddenItems = [],
+} = {}) {
   const root = new THREE.Group();
   root.name = 'living-and-dining-room';
   root.scale.z = -1; // Match apartment drawing coordinate mapping
@@ -110,7 +120,11 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
     group.name = name;
     group.rotation.order = 'YXZ';
     group.userData = { isFurniture: true, id };
-    interactables.push(group);
+    if (hiddenItems.includes(id)) {
+      group.visible = false;
+    } else {
+      interactables.push(group);
+    }
     return group;
   }
 
@@ -272,12 +286,18 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
   cylinder(4.5, 3.2, 16, -72, 64, 18, mat('#ded4c5', 0.3), tvWallGroup);
   cylinder(2.8, 2.8, 11, -62, 61.5, 22, mat('#b4664f', 0.4), tvWallGroup);
 
-  // 55" TV (approx 123 cm wide x 71 cm high)
+  // Parametric TV Screen (diagonal: 50", 55", 65", 75", 85")
+  const tvDiagonalInches = Number(tvSize) || 55;
+  const tvRatio = 16 / 9;
+  const diagCm = tvDiagonalInches * 2.54;
+  const tvH = Math.round(diagCm / Math.sqrt(tvRatio * tvRatio + 1));
+  const tvW = Math.round(tvH * tvRatio);
+
   const tvGroup = new THREE.Group();
-  tvGroup.name = 'tv-55-inch';
+  tvGroup.name = `tv-${tvDiagonalInches}-inch`;
   tvWallGroup.add(tvGroup);
-  box(123, 71, 3.8, 0, 122, 6, tvBezelMat, tvGroup);
-  box(120.4, 68.4, 0.4, 0, 122, 8, tvScreenMat, tvGroup);
+  box(tvW, tvH, 3.8, 0, 122, 6, tvBezelMat, tvGroup);
+  box(tvW - 2.6, tvH - 2.6, 0.4, 0, 122, 8, tvScreenMat, tvGroup);
   // Wall mount bracket behind TV
   box(36, 26, 4, 0, 122, 2, mat('#222', 0.5), tvGroup);
 
@@ -374,7 +394,7 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
   box(36, 256, 12, -145, 130, 928, curtainMat, curtainGroup);
   box(36, 256, 12, 195, 130, 928, curtainMat, curtainGroup);
 
-  // --- 9. Round Dining Table & 4 Chairs (near kitchen entrance) ---
+  // --- 9. Round Dining Table & Modern Chairs (near kitchen entrance) ---
   const diningGroup = new THREE.Group();
   registerItem(diningGroup, 'dining-area', 'dining');
   root.add(diningGroup);
@@ -382,28 +402,35 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
   const dt = livingRoom.diningTable;
   diningGroup.position.set(dt.x, 0, dt.z);
 
+  const tableDiameter = Number(diningDiameter) || dt.diameter;
+  const numChairs = Number(diningChairs) || 4;
+  const chairDist = tableDiameter / 2 + 10;
+  const tableTopH = Number(diningHeight) || 75;
+  const tableMat = diningTableColor ? mat(diningTableColor, 0.5) : mat(c.diningTop, 0.5);
+  const chairColor1 = diningColor || c.diningChair1;
+  const chairColor2 = diningColor ? shade(diningColor, 0.15) : c.diningChair2;
+
   // Round Table
   const tableGroup = new THREE.Group();
   diningGroup.add(tableGroup);
-  // Table top: Ø 115 cm, thickness 3.5 cm, height 75 cm
-  cylinder(dt.diameter / 2, dt.diameter / 2, 3.5, 0, 73.25, 0, mat(c.diningTop, 0.5), tableGroup);
+  // Table top: Ø tableDiameter cm, thickness 3.5 cm, height tableTopH cm
+  cylinder(tableDiameter / 2, tableDiameter / 2, 3.5, 0, tableTopH - 1.75, 0, tableMat, tableGroup);
   // Pedestal base
-  cylinder(8, 12, 70, 0, 36, 0, mat(c.wood, 0.55), tableGroup);
-  cylinder(28, 28, 2.5, 0, 1.25, 0, mat(c.metalBlack, 0.35, 0.6), tableGroup);
+  cylinder(8, 12, tableTopH - 5, 0, (tableTopH - 5) / 2 + 2.5, 0, mat(c.wood, 0.55), tableGroup);
+  cylinder(Math.min(35, tableDiameter * 0.28), Math.min(35, tableDiameter * 0.28), 2.5, 0, 1.25, 0, mat(c.metalBlack, 0.35, 0.6), tableGroup);
   // Centerpiece bowl
-  cylinder(12, 8, 5, 0, 77.5, 0, mat('#f1ede2', 0.35), tableGroup);
-  cylinder(4, 4, 3, 0, 78, 0, mat(c.cushion2, 0.5), tableGroup);
+  cylinder(12, 8, 5, 0, tableTopH + 2.5, 0, mat('#f1ede2', 0.35), tableGroup);
+  cylinder(4, 4, 3, 0, tableTopH + 3, 0, mat(c.cushion2, 0.5), tableGroup);
 
-  // 4 Modern Chairs around the table
-  for (let i = 0; i < 4; i++) {
-    const angle = (i * Math.PI) / 2 + Math.PI / 4;
+  // Modern Chairs around the table
+  for (let i = 0; i < numChairs; i++) {
+    const angle = (i * Math.PI * 2) / numChairs + Math.PI / numChairs;
     const chair = new THREE.Group();
-    const dist = 64;
-    chair.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+    chair.position.set(Math.cos(angle) * chairDist, 0, Math.sin(angle) * chairDist);
     chair.rotation.y = -angle + Math.PI / 2;
     tableGroup.add(chair);
 
-    const chairFabric = mat(i % 2 === 0 ? c.diningChair1 : c.diningChair2, 0.8);
+    const chairFabric = mat(i % 2 === 0 ? chairColor1 : chairColor2, 0.8);
     // Legs
     for (const [lx, lz] of [[-17, -17], [17, -17], [-17, 17], [17, 17]]) {
       cylinder(1.4, 0.9, 44, lx, 22, lz, mat(c.metalBlack, 0.4), chair);
@@ -423,6 +450,12 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
   diningLight.position.set(0, 190, 0);
   diningGroup.add(diningLight);
 
+  const initialWarmth = Number(interiorWarmth) >= 0 ? Number(interiorWarmth) : 1.0;
+  lampLight.intensity = 4500 * initialWarmth;
+  diningLight.intensity = 3600 * initialWarmth;
+  lampLight.visible = initialWarmth > 0;
+  diningLight.visible = initialWarmth > 0;
+
   // Add living items to root
   root.add(rugGroup, sofaGroup, armchairGroup, coffeeGroup, tvWallGroup, lampGroup, plantGroup);
 
@@ -433,7 +466,7 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
 
     const setTransform = (group, cfg) => {
       if (!group || !cfg) return;
-      group.position.set(cfg.x, 0, cfg.z);
+      group.position.set(cfg.x, cfg.y ?? 0, cfg.z);
       group.rotation.y = cfg.rotY ?? 0;
     };
 
@@ -444,7 +477,7 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
     setTransform(rugGroup, p('rug', preset.rug));
     setTransform(lampGroup, p('lamp', preset.lamp));
     setTransform(plantGroup, p('plant', preset.plant));
-    setTransform(diningGroup, p('dining', { x: dt.x, z: dt.z, rotY: 0 }));
+    setTransform(diningGroup, p('dining', { x: dt.x, y: 0, z: dt.z, rotY: 0 }));
   }
 
   function setSpeakers(mode) {
@@ -454,7 +487,7 @@ export function createLivingRoom({ palette = 'colorful' } = {}) {
   }
 
   function setDiningVisible(visible) {
-    diningGroup.visible = visible;
+    diningGroup.visible = visible && !hiddenItems.includes('dining');
   }
 
   return {

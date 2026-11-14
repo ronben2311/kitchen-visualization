@@ -7,15 +7,18 @@ import { apartment, rooms, walls, apartmentPlanSvg, planToWorld, livingRoom } fr
 import { createApartment } from './apartment-3d.js?v=6';
 import { createLivingRoom } from './living.js?v=6';
 import { categories, catalog, itemById, buildItem } from './furniture-library.js?v=6';
+import { kitchenLayouts, createKitchenLayout } from './kitchen-layouts.js';
 
 const $ = selector => document.querySelector(selector);
 const host = $('#scene');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#eeece3');
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.localClippingEnabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -32,17 +35,30 @@ controls.minDistance = 100;
 controls.maxDistance = 10000;
 controls.maxPolarAngle = Math.PI / 2 - 0.025;
 controls.autoRotateSpeed = 0.65;
+
+let needsRender = true;
+let renderUntil = 0;
+function requestRender(updateShadows = false, settleMs = 450) {
+  if (updateShadows) renderer.shadowMap.needsUpdate = true;
+  needsRender = true;
+  renderUntil = Math.max(renderUntil, performance.now() + settleMs);
+}
+controls.addEventListener('change', () => requestRender(false, 450));
 const palettes = {
   colorful: { front: '#2c5e55', wood: '#b88959', stone: '#f1ebdf', name: 'צבעוני וחם · טרקוטה, טורקיז וחרדל' },
   sand: { front: '#ddd4c5', wood: '#b58c63', stone: '#f1ebdf', name: 'חול ואלון' },
   light: { front: '#f0eee5', wood: '#ccaa7e', stone: '#f7f6ef', name: 'לבן ופשתן' },
   dark: { front: '#4c594a', wood: '#866042', stone: '#d7d0c1', name: 'זית ואגוז' },
 };
+const DEFAULT_FLOOR_COLOR = '#e5e6e4';
+const DEFAULT_KITCHEN_LAYOUT = 'open-shelves';
 
 let savedPrefs = {};
 try {
   savedPrefs = JSON.parse(localStorage.getItem('apartment-prefs-v1') || '{}') || {};
 } catch {}
+const previousKitchenLayout = savedPrefs.kitchenLayout;
+const needsKitchenLayoutMigration = ['sink-back', 'single-run', 'coffee-corner'].includes(previousKitchenLayout);
 
 const state = {
   view: 'perspective',
@@ -53,11 +69,25 @@ const state = {
   furnished: savedPrefs.furnished ?? true,
   livingFurnished: savedPrefs.livingFurnished ?? true,
   diningFurnished: savedPrefs.diningFurnished ?? true,
-  livingLayout: savedPrefs.livingLayout || 'east-sofa',
+  kitchenLayout: needsKitchenLayoutMigration
+    ? DEFAULT_KITCHEN_LAYOUT
+    : savedPrefs.kitchenLayout || (localStorage.getItem('kitchen-units-v1') ? 'custom' : DEFAULT_KITCHEN_LAYOUT),
+  livingLayout: savedPrefs.livingLayout || 'west-sofa',
   speakers: savedPrefs.speakers || 'stereo',
   dragMode: false,
   transformMode: 'translate',
   bgColor: savedPrefs.bgColor || localStorage.getItem('viewer-bg') || '#1c211e',
+  cutawayHeight: savedPrefs.cutawayHeight ?? 115,
+  wallColor: savedPrefs.wallColor || '#deded2',
+  floorColor: savedPrefs.floorColor || DEFAULT_FLOOR_COLOR,
+  tvSize: savedPrefs.tvSize || 55,
+  diningDiameter: savedPrefs.diningDiameter || 115,
+  diningChairs: savedPrefs.diningChairs || 4,
+  diningColor: savedPrefs.diningColor || null,
+  diningHeight: savedPrefs.diningHeight || 75,
+  interiorWarmth: savedPrefs.interiorWarmth ?? 100,
+  sunlightIntensity: savedPrefs.sunlightIntensity ?? 2.3,
+  hiddenLivingItems: savedPrefs.hiddenLivingItems || [],
 };
 const customFurniturePositions = {};
 try {
@@ -90,9 +120,21 @@ function savePreferences() {
       furnished: state.furnished,
       livingFurnished: state.livingFurnished,
       diningFurnished: state.diningFurnished,
+      kitchenLayout: state.kitchenLayout,
       livingLayout: state.livingLayout,
       speakers: state.speakers,
       bgColor: state.bgColor,
+      cutawayHeight: state.cutawayHeight,
+      wallColor: state.wallColor,
+      floorColor: state.floorColor,
+      tvSize: state.tvSize,
+      diningDiameter: state.diningDiameter,
+      diningChairs: state.diningChairs,
+      diningColor: state.diningColor,
+      diningHeight: state.diningHeight,
+      interiorWarmth: state.interiorWarmth,
+      sunlightIntensity: state.sunlightIntensity,
+      hiddenLivingItems: state.hiddenLivingItems,
     }));
   } catch {}
   markAutosaved();
@@ -113,10 +155,23 @@ const kitchenShell = new THREE.Group();
 const kitchenFurniture = new THREE.Group();
 kitchenFurniture.name = 'kitchen-furniture';
 kitchen.add(kitchenShell, kitchenFurniture);
-const home = createApartment();
+const home = createApartment({
+  cutawayHeight: state.cutawayHeight,
+  wallColor: state.wallColor,
+  floorColor: state.floorColor,
+});
 scene.add(home.root);
 
-let living = createLivingRoom({ palette: state.palette });
+let living = createLivingRoom({
+  palette: state.palette,
+  tvSize: state.tvSize,
+  diningDiameter: state.diningDiameter,
+  diningChairs: state.diningChairs,
+  diningColor: state.diningColor,
+  diningHeight: state.diningHeight,
+  interiorWarmth: state.interiorWarmth / 100,
+  hiddenItems: state.hiddenLivingItems,
+});
 scene.add(living.root);
 living.applyPreset(state.livingLayout, customFurniturePositions);
 living.setSpeakers(state.speakers);
@@ -157,6 +212,14 @@ function saveKitchenUnits() {
     localStorage.setItem('kitchen-units-v1', JSON.stringify(kitchenUnits));
   } catch {}
   markAutosaved();
+}
+
+function syncKitchenLayoutButtons() {
+  document.querySelectorAll('[data-kitchen-layout]').forEach(button => {
+    const active = button.dataset.kitchenLayout === state.kitchenLayout;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
 }
 
 function findEditableRecord(uid) {
@@ -209,31 +272,86 @@ transformHelper.visible = false;
 function syncInspectorForTarget(target) {
   const inspector = document.querySelector('#item-inspector');
   if (!inspector) return;
-  if (!target || !target.userData?.isCustomItem) {
+  if (!target) {
     inspector.hidden = true;
     return;
   }
-  const found = findEditableRecord(target.userData.uid);
-  if (!found) {
-    inspector.hidden = true;
-    return;
-  }
-  const { rec } = found;
+  const isCustom = Boolean(target.userData?.isCustomItem);
+  const isDining = target.userData?.id === 'dining';
+  const found = isCustom ? findEditableRecord(target.userData.uid) : null;
+  const rec = found ? found.rec : null;
+
   inspector.hidden = false;
   const titleEl = document.querySelector('#inspector-title');
-  if (titleEl) titleEl.textContent = `עריכת: ${rec.name}`;
+  const dupBtn = document.querySelector('#duplicate-item-btn');
+  const dimGrid = document.querySelector('.dim-grid');
+  const colorRow = document.querySelector('.inspector-color-row');
+  const chairsRow = document.querySelector('#inspector-chairs-row');
+  const chairsSelect = document.querySelector('#item-chairs-select');
   const wEl = document.querySelector('#item-w');
   const dEl = document.querySelector('#item-d');
   const hEl = document.querySelector('#item-h');
   const elevEl = document.querySelector('#item-elev');
   const colorEl = document.querySelector('#item-color');
-  if (wEl) wEl.value = String(rec.w);
-  if (dEl) dEl.value = String(rec.d);
-  if (hEl) hEl.value = String(rec.h);
-  if (elevEl) elevEl.value = String(rec.elev || 0);
-  const fallbackColor = palettes[state.palette]?.front || '#dcd3c4';
-  if (colorEl) {
-    try { colorEl.value = '#' + new THREE.Color(rec.color || fallbackColor).getHexString(); } catch {}
+  const wLabel = wEl?.parentElement?.querySelector('span');
+  const dLabel = dEl?.parentElement?.querySelector('span');
+
+  if (isDining) {
+    if (titleEl) titleEl.textContent = 'עריכת פינת אוכל עגולה';
+    if (dupBtn) dupBtn.hidden = false;
+    if (dimGrid) dimGrid.style.display = 'grid';
+    if (colorRow) colorRow.style.display = 'flex';
+    if (chairsRow) chairsRow.hidden = false;
+    if (chairsSelect) chairsSelect.value = String(state.diningChairs || 4);
+    if (wLabel) wLabel.textContent = 'קוטר שולחן (ס״מ)';
+    if (dLabel) dLabel.textContent = 'קוטר שולחן (ס״מ)';
+    if (wEl) wEl.value = String(state.diningDiameter || 115);
+    if (dEl) {
+      dEl.value = String(state.diningDiameter || 115);
+      dEl.disabled = true;
+    }
+    if (hEl) hEl.value = String(state.diningHeight || 75);
+    if (elevEl) elevEl.value = String(customFurniturePositions.dining?.y || 0);
+    if (colorEl) {
+      try { colorEl.value = '#' + new THREE.Color(state.diningColor || palettes[state.palette]?.front || '#2c5e55').getHexString(); } catch {}
+    }
+    return;
+  }
+
+  // Restore regular labels and states
+  if (wLabel) wLabel.textContent = 'רוחב (ס״מ)';
+  if (dLabel) dLabel.textContent = 'אורך/עומק (ס״מ)';
+  if (dEl) dEl.disabled = false;
+  if (chairsRow) chairsRow.hidden = true;
+
+  if (isCustom && rec) {
+    if (titleEl) titleEl.textContent = `עריכת: ${rec.name}`;
+    if (dupBtn) dupBtn.hidden = false;
+    if (dimGrid) dimGrid.style.display = 'grid';
+    if (colorRow) colorRow.style.display = 'flex';
+    if (wEl) wEl.value = String(rec.w);
+    if (dEl) dEl.value = String(rec.d);
+    if (hEl) hEl.value = String(rec.h);
+    if (elevEl) elevEl.value = String(rec.elev || 0);
+    const fallbackColor = palettes[state.palette]?.front || '#dcd3c4';
+    if (colorEl) {
+      try { colorEl.value = '#' + new THREE.Color(rec.color || fallbackColor).getHexString(); } catch {}
+    }
+  } else {
+    // Default living item
+    const hebrewName = ({
+      sofa: 'ספה ישרה (ברירת מחדל)',
+      armchair: 'כורסה מעוצבת (ברירת מחדל)',
+      coffeeTable: 'שולחנות קפה (ברירת מחדל)',
+      tvWall: 'קיר טלוויזיה ומזנון (ברירת מחדל)',
+      rug: 'שטיח סלון (ברירת מחדל)',
+      lamp: 'מנורת רצפה (ברירת מחדל)',
+      plant: 'עציץ טרופי (ברירת מחדל)',
+    }[target.userData?.id] || 'פריט סלון');
+    if (titleEl) titleEl.textContent = `${hebrewName} (ניתן להזיז או למחוק)`;
+    if (dupBtn) dupBtn.hidden = true;
+    if (dimGrid) dimGrid.style.display = 'none';
+    if (colorRow) colorRow.style.display = 'none';
   }
 }
 
@@ -244,6 +362,7 @@ function selectFurnitureObject(target) {
     syncInspectorForTarget(null);
     const labelEl = document.querySelector('#selected-furniture-name');
     if (labelEl) labelEl.textContent = 'לחץ על רהיט או ארון מטבח במודל';
+    requestRender(false, 150);
     return;
   }
   transformControls.attach(target);
@@ -263,6 +382,7 @@ function selectFurnitureObject(target) {
   const labelEl = document.querySelector('#selected-furniture-name');
   if (labelEl) labelEl.textContent = nameHebrew;
   syncInspectorForTarget(target);
+  requestRender(false, 150);
 }
 
 function syncObjectTransformToRecord(obj) {
@@ -281,20 +401,30 @@ function syncObjectTransformToRecord(obj) {
       rec.rotY = obj.rotation.y;
       const elevEl = document.querySelector('#item-elev');
       if (elevEl) elevEl.value = String(rec.elev);
-      if (isKitchen) saveKitchenUnits();
-      else savePlacedItems();
+      if (isKitchen) {
+        if (state.kitchenLayout !== 'custom') {
+          state.kitchenLayout = 'custom';
+          syncKitchenLayoutButtons();
+          savePreferences();
+        }
+        saveKitchenUnits();
+      } else savePlacedItems();
       refreshPlan();
     }
     return;
   }
-  obj.position.y = 0;
   const id = obj.userData?.id;
   if (id) {
     customFurniturePositions[id] = {
       x: Math.round(obj.position.x * 10) / 10,
+      y: Math.round(obj.position.y * 10) / 10,
       z: Math.round(obj.position.z * 10) / 10,
       rotY: obj.rotation.y,
     };
+    if (id === 'dining') {
+      const elevEl = document.querySelector('#item-elev');
+      if (elevEl) elevEl.value = String(Math.round(obj.position.y));
+    }
     saveLivingPositions();
     refreshPlan();
   }
@@ -304,13 +434,19 @@ transformControls.addEventListener('dragging-changed', event => {
   controls.enabled = !event.value;
   if (!event.value && transformControls.object) {
     syncObjectTransformToRecord(transformControls.object);
+    requestRender(true, 300);
   }
+});
+
+transformControls.addEventListener('change', () => {
+  requestRender(false, 200);
 });
 
 transformControls.addEventListener('objectChange', () => {
   if (transformControls.object) {
     syncObjectTransformToRecord(transformControls.object);
   }
+  requestRender(true, 250);
 });
 
 const raycaster = new THREE.Raycaster();
@@ -394,7 +530,7 @@ cabinetMaterials.push(front);
 const stone = material('#f1ebdf', { map: stoneTexture, roughness: 0.32 });
 stoneMaterials.push(stone);
 const wallMat = material('#ece9df', { roughness: 0.95 });
-const floorMat = material('#d9d4c8', { map: stoneTexture, roughness: 0.82 });
+const floorMat = material(state.floorColor, { map: stoneTexture, roughness: 0.82 });
 const toe = material('#4a4a40', { roughness: 0.8 });
 const dark = material('#242b28', { roughness: 0.34, metalness: 0.25 });
 const glass = material('#121d1b', { roughness: 0.08, metalness: 0.45 });
@@ -428,14 +564,14 @@ function pipe(points, radius, mat, parent = kitchenFurniture) {
 }
 
 scene.add(new THREE.HemisphereLight('#fff9e9', '#a3aa96', 1.6));
-const sunlight = new THREE.DirectionalLight('#fff0d4', 2.3);
+const sunlight = new THREE.DirectionalLight('#fff0d4', state.sunlightIntensity ?? 2.3);
 sunlight.position.set(1100, 2100, 400);
 sunlight.target.position.set(230, 0, -550);
 sunlight.castShadow = true;
-sunlight.shadow.mapSize.set(2048, 2048);
+sunlight.shadow.mapSize.set(1024, 1024);
 Object.assign(sunlight.shadow.camera, { left: -1250, right: 1250, top: 1250, bottom: -1250, near: 1, far: 5000 });
-sunlight.shadow.bias = -0.0004;
-sunlight.shadow.normalBias = 0.7;
+sunlight.shadow.bias = -0.0006;
+sunlight.shadow.normalBias = 0.8;
 scene.add(sunlight, sunlight.target);
 const fill = new THREE.DirectionalLight('#f4f6ff', 1.1);
 fill.position.set(-600, 900, -1400);
@@ -444,8 +580,14 @@ scene.add(fill);
 box(404, 12, 588, 190, -7, 280, material('#c8c6bb'), kitchenShell);
 box(380, 2, 568, 190, 0, 284, floorMat, kitchenShell);
 const grout = material('#c9c5ba');
-for (let x = 80; x < 380; x += 80) box(0.24, 0.05, 568, x, 1.03, 284, grout, kitchenShell);
-for (let z = 80; z < 568; z += 80) box(380, 0.05, 0.24, 190, 1.03, z, grout, kitchenShell);
+for (let x = 80; x < 380; x += 80) {
+  const gLine = box(0.24, 0.05, 568, x, 1.03, 284, grout, kitchenShell);
+  gLine.castShadow = false;
+}
+for (let z = 80; z < 568; z += 80) {
+  const gLine = box(380, 0.05, 0.24, 190, 1.03, z, grout, kitchenShell);
+  gLine.castShadow = false;
+}
 const backWall = new THREE.Group();
 kitchenShell.add(backWall);
 box(404, L.ceiling, 10, 190, L.ceiling / 2, -5, wallMat, backWall);
@@ -751,23 +893,36 @@ function spawnKitchenUnitMesh(rec) {
   return group;
 }
 
-function initKitchenUnits(forceDefault = false) {
+function initKitchenUnits(forceDefault = false, unitsOverride = null) {
   for (const mesh of kitchenMeshes.values()) kitchenFurniture.remove(mesh);
   kitchenMeshes.clear();
-  let loaded = null;
-  if (!forceDefault) {
+  let loaded = unitsOverride;
+  if (!forceDefault && !loaded) {
     try {
       const raw = JSON.parse(localStorage.getItem('kitchen-units-v1') || 'null');
       if (Array.isArray(raw) && raw.length > 0) loaded = raw;
     } catch {}
   }
-  kitchenUnits = (loaded || defaultKitchenUnits).map(u => ({ ...u }));
+  const initialUnits = loaded || createKitchenLayout(state.kitchenLayout, defaultKitchenUnits);
+  kitchenUnits = initialUnits.map(u => ({ ...u }));
   for (const rec of kitchenUnits) {
     spawnKitchenUnitMesh(rec);
   }
 }
 
 initKitchenUnits();
+if (needsKitchenLayoutMigration) {
+  const legacyPresetWidths = previousKitchenLayout === 'single-run'
+    ? { 'k-back-drawers-1': 75, 'k-back-hob': 110, 'k-upper-3': 70, 'k-upper-5': 80 }
+    : { 'k-upper-3': 70 };
+  const migratedUnits = createKitchenLayout(DEFAULT_KITCHEN_LAYOUT, defaultKitchenUnits, kitchenUnits)
+    .map(unit => unit.w === ({ 'k-back-drawers-1': 70, 'k-back-hob': 90, 'k-upper-3': 80, 'k-upper-5': 60 }[unit.uid])
+      ? { ...unit, w: legacyPresetWidths[unit.uid] || unit.w }
+      : unit);
+  initKitchenUnits(false, migratedUnits);
+  saveKitchenUnits();
+  savePreferences();
+}
 
 const dimensions = new THREE.Group();
 kitchen.add(dimensions);
@@ -807,7 +962,10 @@ dimension([-25, 3, 0], [-25, 3, 333], '333 cm', [-32, 8, 175]);
 dimension([65, 4, 279], [320, 4, 279], '255 cm', [192.5, 8, 279]);
 
 function refreshPlan() {
-  $('#plan').innerHTML = currentPlan();
+  if (state.view === 'plan') {
+    $('#plan').innerHTML = currentPlan();
+  }
+  requestRender(true, 250);
 }
 function currentPlan() {
   return state.scope === 'apartment'
@@ -821,6 +979,10 @@ function currentPlan() {
         speakers: state.speakers,
         customPositions: customFurniturePositions,
         placedItems,
+        hiddenLivingItems: state.hiddenLivingItems,
+        diningDiameter: state.diningDiameter,
+        diningChairs: state.diningChairs,
+        diningColor: state.diningColor,
       })
     : planSvg({ palette: state.palette, dimensions: state.dimensions, furnished: state.furnished });
 }
@@ -830,7 +992,16 @@ function rebuildLiving() {
   const isCustomSelected = selectedObj?.userData?.isCustomItem;
   if (!isCustomSelected) transformControls.detach();
   scene.remove(living.root);
-  living = createLivingRoom({ palette: state.palette });
+  living = createLivingRoom({
+    palette: state.palette,
+    tvSize: state.tvSize,
+    diningDiameter: state.diningDiameter,
+    diningChairs: state.diningChairs,
+    diningColor: state.diningColor,
+    diningHeight: state.diningHeight,
+    interiorWarmth: state.interiorWarmth / 100,
+    hiddenItems: state.hiddenLivingItems,
+  });
   scene.add(living.root);
   living.applyPreset(state.livingLayout, customFurniturePositions);
   living.setSpeakers(state.speakers);
@@ -861,6 +1032,7 @@ function updateScope() {
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   });
+  requestRender(true, 200);
 }
 function setPalette(key) {
   state.palette = key;
@@ -877,6 +1049,7 @@ function setPalette(key) {
   savePreferences();
   rebuildLiving();
   refreshPlan();
+  requestRender(true, 200);
 }
 function setView(view) {
   controls.enableDamping = false;
@@ -905,9 +1078,9 @@ function setView(view) {
   for (const id of ['#zoom-in', '#zoom-out']) $(id).disabled = isPlan;
   $('#rotate').disabled = isPlan || isTop;
   $('#hint').textContent = isPlan
-    ? 'אותו כיוון כמו השרטוט המקורי · מידות בסנטימטרים'
-    : isTop ? 'מבט־על ללא שיקוף · גרירה להזזה · גלילה לקירוב'
-      : 'גרירה לסיבוב · גלילה לקירוב · החץ מצביע למעלה בשרטוט';
+    ? 'אותו כיוון כמו השרטוט המקורי · מידות בסנטימטרים · רונן ב.'
+    : isTop ? 'מבט־על ללא שיקוף · גרירה להזזה · גלילה לקירוב · רונן ב.'
+      : 'גרירה לסיבוב · גלילה לקירוב · החץ מצביע למעלה בשרטוט · רונן ב.';
   $('#view-description').textContent = state.scope === 'apartment'
     ? 'כל הדירה והמרפסת · ריהוט במטבח בלבד'
     : 'מטבח ללא אי · חלון במיקומו בשרטוט';
@@ -1065,6 +1238,7 @@ function setTransformMode(mode) {
       ? 'מצב סיבוב: גרור את העיגול או השתמש בכפתור הסיבוב'
       : 'מצב הזזה: גרור את החיצים כדי להזיז את הרהיט או הארון';
   }
+  requestRender(false, 150);
 }
 
 function rotateSelectedObject(deltaDeg) {
@@ -1101,6 +1275,7 @@ function setBackgroundColor(color) {
   try { localStorage.setItem('viewer-bg', color); } catch {}
   savePreferences();
   scene.background = new THREE.Color(color);
+  requestRender(false, 150);
 
   const c = new THREE.Color(color);
   const luminance = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -1183,17 +1358,146 @@ if (bgPicker) {
   });
 }
 
+// --- Tuning & Customization Controls ---
+const tuneCutawayInput = document.querySelector('#tune-cutaway-height');
+const tuneCutawayVal = document.querySelector('#tune-cutaway-val');
+if (tuneCutawayInput) {
+  tuneCutawayInput.addEventListener('input', event => {
+    const val = Number(event.target.value) || 115;
+    state.cutawayHeight = val;
+    if (tuneCutawayVal) tuneCutawayVal.textContent = String(val);
+    home.setCutawayHeight(val);
+    savePreferences();
+  });
+}
+
+const tuneSunlightInput = document.querySelector('#tune-sunlight');
+const tuneSunlightVal = document.querySelector('#tune-sunlight-val');
+if (tuneSunlightInput) {
+  tuneSunlightInput.addEventListener('input', event => {
+    const val = Number(event.target.value) || 2.3;
+    state.sunlightIntensity = val;
+    if (tuneSunlightVal) tuneSunlightVal.textContent = Number(val).toFixed(1);
+    sunlight.intensity = val;
+    savePreferences();
+  });
+}
+
+const tuneWarmthInput = document.querySelector('#tune-warmth');
+const tuneWarmthVal = document.querySelector('#tune-warmth-val');
+if (tuneWarmthInput) {
+  tuneWarmthInput.addEventListener('input', event => {
+    const val = Number(event.target.value) ?? 100;
+    state.interiorWarmth = val;
+    if (tuneWarmthVal) tuneWarmthVal.textContent = `${val}%`;
+    rebuildLiving();
+    savePreferences();
+  });
+}
+
+const tuneTvSelect = document.querySelector('#tune-tv-size');
+if (tuneTvSelect) {
+  tuneTvSelect.addEventListener('change', event => {
+    state.tvSize = Number(event.target.value) || 55;
+    rebuildLiving();
+    savePreferences();
+  });
+}
+
+const tuneDiningDiam = document.querySelector('#tune-dining-diam');
+const tuneDiningVal = document.querySelector('#tune-dining-val');
+if (tuneDiningDiam) {
+  tuneDiningDiam.addEventListener('input', event => {
+    const val = Number(event.target.value) || 115;
+    state.diningDiameter = val;
+    if (tuneDiningVal) tuneDiningVal.textContent = String(val);
+    rebuildLiving();
+    savePreferences();
+  });
+}
+
+const tuneChairsSelect = document.querySelector('#tune-dining-chairs');
+if (tuneChairsSelect) {
+  tuneChairsSelect.addEventListener('change', event => {
+    state.diningChairs = Number(event.target.value) || 4;
+    rebuildLiving();
+    savePreferences();
+  });
+}
+
+function setWallColor(color) {
+  state.wallColor = color;
+  home.setWallColor(color);
+  const wallInput = document.querySelector('#tune-wall-color');
+  if (wallInput) wallInput.value = color;
+  savePreferences();
+}
+
+const tuneWallColorInput = document.querySelector('#tune-wall-color');
+if (tuneWallColorInput) {
+  tuneWallColorInput.addEventListener('input', event => setWallColor(event.target.value));
+}
+document.querySelectorAll('[data-wall-color]').forEach(btn => {
+  btn.addEventListener('click', () => setWallColor(btn.dataset.wallColor));
+});
+
+function setFloorColor(color) {
+  state.floorColor = color;
+  home.setFloorColor(color);
+  floorMat.color.set(color);
+  const floorInput = document.querySelector('#tune-floor-color');
+  if (floorInput) floorInput.value = color;
+  savePreferences();
+}
+
+const tuneFloorColorInput = document.querySelector('#tune-floor-color');
+if (tuneFloorColorInput) {
+  tuneFloorColorInput.addEventListener('input', event => setFloorColor(event.target.value));
+}
+document.querySelectorAll('[data-floor-color]').forEach(btn => {
+  btn.addEventListener('click', () => setFloorColor(btn.dataset.floorColor));
+});
+
+function applyKitchenLayout(layoutId) {
+  const layout = kitchenLayouts[layoutId];
+  if (!layout || layoutId === state.kitchenLayout) return;
+  const message = `לעבור ל"${layout.name}"?\n\nהפעולה תחליף את סידור יחידות המטבח הנוכחי. שמירות קודמות לא יימחקו.`;
+  if (!window.confirm(message)) {
+    syncKitchenLayoutButtons();
+    return;
+  }
+
+  selectFurnitureObject(null);
+  const nextUnits = createKitchenLayout(layoutId, defaultKitchenUnits, kitchenUnits);
+  state.kitchenLayout = layoutId;
+  initKitchenUnits(false, nextUnits);
+  saveKitchenUnits();
+  savePreferences();
+  syncKitchenLayoutButtons();
+  updateScope();
+  refreshPlan();
+  markAutosaved(`סידור המטבח הוחל: ${layout.name} ✓`);
+}
+
+document.querySelectorAll('[data-kitchen-layout]').forEach(button => {
+  button.addEventListener('click', () => applyKitchenLayout(button.dataset.kitchenLayout));
+});
+
 const resetPosBtn = document.querySelector('#reset-positions-btn');
 if (resetPosBtn) {
   resetPosBtn.addEventListener('click', () => {
     for (const k in customFurniturePositions) delete customFurniturePositions[k];
     saveLivingPositions();
     try { localStorage.removeItem('kitchen-units-v1'); } catch {}
+    state.hiddenLivingItems = [];
+    state.kitchenLayout = DEFAULT_KITCHEN_LAYOUT;
+    savePreferences();
     selectFurnitureObject(null);
     initKitchenUnits(true);
-    living.applyPreset(state.livingLayout, customFurniturePositions);
+    syncKitchenLayoutButtons();
+    rebuildLiving();
     refreshPlan();
-    markAutosaved('אופס למיקום המקורי ✓');
+    markAutosaved('אופס למיקום המקורי וכל הרהיטים הוחזרו ✓');
   });
 }
 
@@ -1242,6 +1546,31 @@ function getPlacementCoordinates() {
 }
 
 function addLibraryItem(defId) {
+  // If user is adding an item that corresponds to a hidden default living item, unhide it if matching!
+  const defaultLivingMap = {
+    'sofa': 'sofa',
+    'armchair': 'armchair',
+    'coffee-table-round': 'coffeeTable',
+    'tv-wall': 'tvWall',
+    'rug': 'rug',
+    'floor-lamp': 'lamp',
+    'plant': 'plant',
+    'dining-round': 'dining',
+  };
+  const livingDefaultKey = defaultLivingMap[defId];
+  if (livingDefaultKey && state.hiddenLivingItems.includes(livingDefaultKey)) {
+    state.hiddenLivingItems = state.hiddenLivingItems.filter(id => id !== livingDefaultKey);
+    savePreferences();
+    rebuildLiving();
+    refreshPlan();
+    setDragMode(true);
+    if (living.items[livingDefaultKey]) {
+      selectFurnitureObject(living.items[livingDefaultKey]);
+    }
+    markAutosaved('פריט ברירת המחדל הוחזר למקומו ✓');
+    return null;
+  }
+
   const def = itemById(defId);
   if (!def) return null;
   const { x, z, roomId } = getPlacementCoordinates();
@@ -1312,8 +1641,12 @@ function updateSelectedCustomItem(patch) {
     transformControls.attach(newGroup);
     transformHelper.visible = true;
   }
-  if (isKitchen) saveKitchenUnits();
-  else savePlacedItems();
+  if (isKitchen) {
+    state.kitchenLayout = 'custom';
+    syncKitchenLayoutButtons();
+    savePreferences();
+    saveKitchenUnits();
+  } else savePlacedItems();
   refreshPlan();
 }
 
@@ -1327,16 +1660,63 @@ for (const [inputId, key] of [
   if (el) {
     el.addEventListener('input', event => {
       const val = Number(event.target.value);
-      if (Number.isFinite(val) && val >= (key === 'elev' ? 0 : 2)) {
+      if (!Number.isFinite(val)) return;
+
+      const obj = transformControls.object;
+      if (obj?.userData?.id === 'dining') {
+        if (key === 'w' || key === 'd') {
+          const dVal = THREE.MathUtils.clamp(val, 60, 240);
+          state.diningDiameter = dVal;
+          const dEl = document.querySelector('#item-d');
+          if (dEl) dEl.value = String(dVal);
+          const tuneDiam = document.querySelector('#tune-dining-diam');
+          const tuneDiamVal = document.querySelector('#tune-dining-val');
+          if (tuneDiam) tuneDiam.value = String(dVal);
+          if (tuneDiamVal) tuneDiamVal.textContent = String(dVal);
+        } else if (key === 'h') {
+          state.diningHeight = THREE.MathUtils.clamp(val, 40, 110);
+        } else if (key === 'elev') {
+          customFurniturePositions.dining = customFurniturePositions.dining || { x: 195, y: 0, z: 405, rotY: 0 };
+          customFurniturePositions.dining.y = THREE.MathUtils.clamp(val, 0, 240);
+          saveLivingPositions();
+        }
+        savePreferences();
+        rebuildLiving();
+        refreshPlan();
+        return;
+      }
+
+      if (val >= (key === 'elev' ? 0 : 2)) {
         updateSelectedCustomItem({ [key]: val });
       }
     });
   }
 }
 
+const itemChairsSelect = document.querySelector('#item-chairs-select');
+if (itemChairsSelect) {
+  itemChairsSelect.addEventListener('change', event => {
+    const val = Number(event.target.value) || 4;
+    state.diningChairs = val;
+    const tuneChairs = document.querySelector('#tune-dining-chairs');
+    if (tuneChairs) tuneChairs.value = String(val);
+    savePreferences();
+    rebuildLiving();
+    refreshPlan();
+  });
+}
+
 const itemColorInput = document.querySelector('#item-color');
 if (itemColorInput) {
   itemColorInput.addEventListener('input', event => {
+    const obj = transformControls.object;
+    if (obj?.userData?.id === 'dining') {
+      state.diningColor = event.target.value;
+      savePreferences();
+      rebuildLiving();
+      refreshPlan();
+      return;
+    }
     updateSelectedCustomItem({ color: event.target.value });
   });
 }
@@ -1345,6 +1725,14 @@ document.querySelectorAll('[data-item-color]').forEach(btn => {
     const col = btn.dataset.itemColor;
     if (col) {
       if (itemColorInput) itemColorInput.value = col;
+      const obj = transformControls.object;
+      if (obj?.userData?.id === 'dining') {
+        state.diningColor = col;
+        savePreferences();
+        rebuildLiving();
+        refreshPlan();
+        return;
+      }
       updateSelectedCustomItem({ color: col });
     }
   });
@@ -1354,7 +1742,32 @@ const dupBtn = document.querySelector('#duplicate-item-btn');
 if (dupBtn) {
   dupBtn.addEventListener('click', () => {
     const obj = transformControls.object;
-    if (!obj || !obj.userData?.isCustomItem) return;
+    if (!obj) return;
+
+    if (obj.userData?.id === 'dining') {
+      const copy = {
+        uid: `item-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        type: 'dining-round',
+        name: 'פינת אוכל עגולה (נוספת)',
+        w: state.diningDiameter || 115,
+        d: state.diningDiameter || 115,
+        h: state.diningHeight || 75,
+        elev: customFurniturePositions.dining?.y || 0,
+        color: state.diningColor || palettes[state.palette]?.front || '#2c5e55',
+        x: (customFurniturePositions.dining?.x ?? 195) + 35,
+        z: (customFurniturePositions.dining?.z ?? 405) + 35,
+        rotY: customFurniturePositions.dining?.rotY ?? 0,
+      };
+      placedItems.push(copy);
+      const mesh = spawnPlacedMesh(copy);
+      savePlacedItems();
+      if (mesh) selectFurnitureObject(mesh);
+      refreshPlan();
+      markAutosaved('שוכפלה פינת אוכל נוספת ✓');
+      return;
+    }
+
+    if (!obj.userData?.isCustomItem) return;
     const found = findEditableRecord(obj.userData.uid);
     if (!found) return;
     const { rec, isKitchen } = found;
@@ -1367,6 +1780,9 @@ if (dupBtn) {
     if (isKitchen) {
       kitchenUnits.push(copy);
       const mesh = spawnKitchenUnitMesh(copy);
+      state.kitchenLayout = 'custom';
+      syncKitchenLayoutButtons();
+      savePreferences();
       saveKitchenUnits();
       if (mesh) selectFurnitureObject(mesh);
     } else {
@@ -1379,41 +1795,61 @@ if (dupBtn) {
   });
 }
 
-function deleteSelectedCustomItem() {
+function deleteSelectedFurnitureItem() {
   const obj = transformControls.object;
-  if (!obj || !obj.userData?.isCustomItem) return;
-  const uid = obj.userData.uid;
-  const found = findEditableRecord(uid);
-  if (!found) return;
-  if (found.isKitchen) {
-    kitchenUnits = kitchenUnits.filter(it => it.uid !== uid);
-    const mesh = kitchenMeshes.get(uid);
-    if (mesh) {
-      kitchenFurniture.remove(mesh);
-      kitchenMeshes.delete(uid);
+  if (!obj) return;
+
+  if (obj.userData?.isCustomItem) {
+    const uid = obj.userData.uid;
+    const found = findEditableRecord(uid);
+    if (!found) return;
+    if (found.isKitchen) {
+      kitchenUnits = kitchenUnits.filter(it => it.uid !== uid);
+      const mesh = kitchenMeshes.get(uid);
+      if (mesh) {
+        kitchenFurniture.remove(mesh);
+        kitchenMeshes.delete(uid);
+      }
+      state.kitchenLayout = 'custom';
+      syncKitchenLayoutButtons();
+      savePreferences();
+      saveKitchenUnits();
+    } else {
+      placedItems = placedItems.filter(it => it.uid !== uid);
+      const mesh = placedMeshes.get(uid);
+      if (mesh) {
+        placedRoot.remove(mesh);
+        placedMeshes.delete(uid);
+      }
+      savePlacedItems();
     }
-    saveKitchenUnits();
-  } else {
-    placedItems = placedItems.filter(it => it.uid !== uid);
-    const mesh = placedMeshes.get(uid);
-    if (mesh) {
-      placedRoot.remove(mesh);
-      placedMeshes.delete(uid);
-    }
-    savePlacedItems();
+    selectFurnitureObject(null);
+    refreshPlan();
+    markAutosaved('פריט הוסר מהעיצוב ✓');
+    return;
   }
-  selectFurnitureObject(null);
-  refreshPlan();
+
+  const livingId = obj.userData?.id;
+  if (livingId) {
+    if (!state.hiddenLivingItems.includes(livingId)) {
+      state.hiddenLivingItems.push(livingId);
+      savePreferences();
+      selectFurnitureObject(null);
+      rebuildLiving();
+      refreshPlan();
+      markAutosaved('פריט ברירת המחדל הוסר (ניתן להחזיר מהספרייה) ✓');
+    }
+  }
 }
 
 const delBtn = document.querySelector('#delete-item-btn');
-if (delBtn) delBtn.addEventListener('click', deleteSelectedCustomItem);
+if (delBtn) delBtn.addEventListener('click', deleteSelectedFurnitureItem);
 
 window.addEventListener('keydown', event => {
-  if (event.key === 'Delete' && state.dragMode && transformControls.object?.userData?.isCustomItem) {
+  if (event.key === 'Delete' && state.dragMode && transformControls.object) {
     const activeTag = document.activeElement?.tagName;
     if (activeTag !== 'INPUT' && activeTag !== 'SELECT' && activeTag !== 'TEXTAREA') {
-      deleteSelectedCustomItem();
+      deleteSelectedFurnitureItem();
     }
   }
 });
@@ -1500,11 +1936,44 @@ function syncControlsWithState() {
   if (dinEl) dinEl.checked = Boolean(state.diningFurnished);
   const spkEl = document.querySelector('#speakers-select');
   if (spkEl) spkEl.value = state.speakers;
+  syncKitchenLayoutButtons();
   document.querySelectorAll('[data-preset]').forEach(b => {
     const active = b.dataset.preset === state.livingLayout;
     b.classList.toggle('active', active);
     b.setAttribute('aria-pressed', String(active));
   });
+
+  const cutH = document.querySelector('#tune-cutaway-height');
+  if (cutH) cutH.value = String(state.cutawayHeight ?? 115);
+  const cutHVal = document.querySelector('#tune-cutaway-val');
+  if (cutHVal) cutHVal.textContent = String(state.cutawayHeight ?? 115);
+
+  const sunIn = document.querySelector('#tune-sunlight');
+  if (sunIn) sunIn.value = String(state.sunlightIntensity ?? 2.3);
+  const sunInVal = document.querySelector('#tune-sunlight-val');
+  if (sunInVal) sunInVal.textContent = Number(state.sunlightIntensity ?? 2.3).toFixed(1);
+
+  const warmIn = document.querySelector('#tune-warmth');
+  if (warmIn) warmIn.value = String(state.interiorWarmth ?? 100);
+  const warmInVal = document.querySelector('#tune-warmth-val');
+  if (warmInVal) warmInVal.textContent = `${state.interiorWarmth ?? 100}%`;
+
+  const tvIn = document.querySelector('#tune-tv-size');
+  if (tvIn) tvIn.value = String(state.tvSize ?? 55);
+
+  const dinD = document.querySelector('#tune-dining-diam');
+  if (dinD) dinD.value = String(state.diningDiameter ?? 115);
+  const dinDVal = document.querySelector('#tune-dining-val');
+  if (dinDVal) dinDVal.textContent = String(state.diningDiameter ?? 115);
+
+  const dinCh = document.querySelector('#tune-dining-chairs');
+  if (dinCh) dinCh.value = String(state.diningChairs ?? 4);
+
+  const wallCol = document.querySelector('#tune-wall-color');
+  if (wallCol && state.wallColor) wallCol.value = state.wallColor;
+
+  const floorCol = document.querySelector('#tune-floor-color');
+  if (floorCol && state.floorColor) floorCol.value = state.floorColor;
 }
 
 function syncSceneToRecords() {
@@ -1514,6 +1983,7 @@ function syncSceneToRecords() {
       group.rotation.order = 'YXZ';
       customFurniturePositions[id] = {
         x: Math.round(group.position.x * 10) / 10,
+        y: Math.round(group.position.y * 10) / 10,
         z: Math.round(group.position.z * 10) / 10,
         rotY: group.rotation.y,
       };
@@ -1553,11 +2023,23 @@ function getWorkspaceSnapshot() {
       furnished: state.furnished,
       livingFurnished: state.livingFurnished,
       diningFurnished: state.diningFurnished,
+      kitchenLayout: state.kitchenLayout,
       livingLayout: state.livingLayout,
       speakers: state.speakers,
       bgColor: state.bgColor,
       scope: state.scope,
       view: state.view,
+      cutawayHeight: state.cutawayHeight,
+      wallColor: state.wallColor,
+      floorColor: state.floorColor,
+      tvSize: state.tvSize,
+      diningDiameter: state.diningDiameter,
+      diningChairs: state.diningChairs,
+      diningColor: state.diningColor,
+      diningHeight: state.diningHeight,
+      interiorWarmth: state.interiorWarmth,
+      sunlightIntensity: state.sunlightIntensity,
+      hiddenLivingItems: state.hiddenLivingItems,
     },
     livingPositions: { ...customFurniturePositions },
     kitchenUnits: kitchenUnits.map(u => ({ ...u })),
@@ -1575,10 +2057,38 @@ function applyWorkspaceSnapshot(snap, msg = 'העיצוב השמור נטען ב
     if (snap.prefs.furnished !== undefined) state.furnished = Boolean(snap.prefs.furnished);
     if (snap.prefs.livingFurnished !== undefined) state.livingFurnished = Boolean(snap.prefs.livingFurnished);
     if (snap.prefs.diningFurnished !== undefined) state.diningFurnished = Boolean(snap.prefs.diningFurnished);
+    state.kitchenLayout = snap.prefs.kitchenLayout || (Array.isArray(snap.kitchenUnits) ? 'custom' : state.kitchenLayout);
     if (snap.prefs.livingLayout) state.livingLayout = snap.prefs.livingLayout;
     if (snap.prefs.speakers) state.speakers = snap.prefs.speakers;
     if (snap.prefs.bgColor) setBackgroundColor(snap.prefs.bgColor);
     if (snap.prefs.scope) state.scope = snap.prefs.scope;
+    if (snap.prefs.cutawayHeight !== undefined) {
+      state.cutawayHeight = Number(snap.prefs.cutawayHeight);
+      home.setCutawayHeight(state.cutawayHeight);
+    }
+    if (snap.prefs.wallColor) {
+      state.wallColor = snap.prefs.wallColor;
+      home.setWallColor(state.wallColor);
+    }
+    if (snap.prefs.floorColor) {
+      state.floorColor = snap.prefs.floorColor;
+      home.setFloorColor(state.floorColor);
+    }
+    if (snap.prefs.tvSize) state.tvSize = Number(snap.prefs.tvSize);
+    if (snap.prefs.diningDiameter) state.diningDiameter = Number(snap.prefs.diningDiameter);
+    if (snap.prefs.diningChairs) state.diningChairs = Number(snap.prefs.diningChairs);
+    if (snap.prefs.diningColor) state.diningColor = snap.prefs.diningColor;
+    if (snap.prefs.diningHeight) state.diningHeight = Number(snap.prefs.diningHeight);
+    if (snap.prefs.interiorWarmth !== undefined) state.interiorWarmth = Number(snap.prefs.interiorWarmth);
+    if (snap.prefs.sunlightIntensity !== undefined) {
+      state.sunlightIntensity = Number(snap.prefs.sunlightIntensity);
+      sunlight.intensity = state.sunlightIntensity;
+    }
+    if (Array.isArray(snap.prefs.hiddenLivingItems)) {
+      state.hiddenLivingItems = [...snap.prefs.hiddenLivingItems];
+    } else {
+      state.hiddenLivingItems = [];
+    }
   }
   for (const k in customFurniturePositions) delete customFurniturePositions[k];
   if (snap.livingPositions && typeof snap.livingPositions === 'object') {
@@ -1772,13 +2282,30 @@ if (resetAllStorageBtn) {
     placedItems = [];
     savePlacedItems();
     try { localStorage.removeItem('kitchen-units-v1'); } catch {}
-    initKitchenUnits(true);
     state.palette = 'colorful';
-    state.livingLayout = 'east-sofa';
+    state.kitchenLayout = DEFAULT_KITCHEN_LAYOUT;
+    state.livingLayout = 'west-sofa';
     state.speakers = 'stereo';
     state.furnished = true;
     state.livingFurnished = true;
     state.diningFurnished = true;
+    state.cutawayHeight = 115;
+    home.setCutawayHeight(115);
+    state.wallColor = '#deded2';
+    home.setWallColor('#deded2');
+    state.floorColor = DEFAULT_FLOOR_COLOR;
+    home.setFloorColor(DEFAULT_FLOOR_COLOR);
+    floorMat.color.set(DEFAULT_FLOOR_COLOR);
+    state.tvSize = 55;
+    state.diningDiameter = 115;
+    state.diningChairs = 4;
+    state.diningColor = null;
+    state.diningHeight = 75;
+    state.interiorWarmth = 100;
+    state.sunlightIntensity = 2.3;
+    sunlight.intensity = 2.3;
+    state.hiddenLivingItems = [];
+    initKitchenUnits(true);
     syncControlsWithState();
     setPalette('colorful');
     updateScope();
@@ -1954,6 +2481,7 @@ function resize() {
   perspectiveCamera.updateProjectionMatrix();
   topCamera.updateProjectionMatrix();
   renderer.setSize(width, height);
+  requestRender(false, 150);
 }
 new ResizeObserver(resize).observe(host);
 syncControlsWithState();
@@ -1962,14 +2490,21 @@ setBackgroundColor(state.bgColor);
 setTransformMode('translate');
 setView('perspective');
 resize();
+requestRender(true, 300);
 renderer.render(scene, camera);
 $('#loading').hidden = true;
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.view !== 'plan') requestRender(true, 200);
+});
 
 let previous = performance.now();
 renderer.setAnimationLoop(now => {
   const delta = Math.min((now - previous) / 1000, 0.1);
   previous = now;
   if (state.view === 'plan' || document.hidden) return;
+  if (!needsRender && now > renderUntil && !controls.autoRotate) return;
+  needsRender = false;
   controls.update(delta);
   // Remove exterior-facing walls for an architectural cutaway while orbiting.
   rightWall.visible = camera.position.x < 380;

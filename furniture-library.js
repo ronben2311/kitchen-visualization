@@ -256,23 +256,33 @@ export const catalog = [
     } }),
 
   // ===== Living =====
-  item({ id: 'sofa', cat: 'living', icon: '🛋️', name: 'ספה ישרה', color: '#2c5e55',
-    size: { w: 220, d: 92, h: 82 }, min: { w: 120, d: 80, h: 70 }, max: { w: 320, d: 110, h: 100 },
+  item({ id: 'sofa', cat: 'living', icon: '🛋️', name: 'ספה ישרה (3 מושבים)', color: '#2c5e55',
+    size: { w: 226, d: 94, h: 82 }, min: { w: 120, d: 80, h: 70 }, max: { w: 320, d: 110, h: 100 },
     build: p => {
       const g = new THREE.Group(); const { w, d, h } = p;
-      const fab = mat(p.color, 0.9), fab2 = mat(shade(p.color, -0.05), 0.9);
-      legs(g, w, d, 10, 8, M.wood(), 2);
-      soft(g, w, 18, d, 0, 10, 0, fab2, 4);
-      soft(g, w, h - 10, 20, 0, 10, -d / 2 + 10, fab2, 6);
-      for (const s of [-1, 1]) soft(g, 18, 52, d, s * (w / 2 - 9), 10, 0, fab2, 6);
-      const n = Math.max(1, Math.round((w - 36) / 62)), sw = (w - 36) / n;
-      for (let i = 0; i < n; i++) {
-        const x = -w / 2 + 18 + sw * (i + 0.5);
-        soft(g, sw - 1, 14, d - 24, x, 28, 6, fab, 5);
-        soft(g, sw - 2, Math.max(20, h - 42), 14, x, 40, -d / 2 + 24, fab, 6);
+      const sofaMat = mat(p.color, 0.75);
+      const legMat = M.wood();
+      const pMat1 = mat('#d86b4f', 0.85);
+      const pMat2 = mat('#e5ad3f', 0.85);
+
+      legs(g, w, d, 12, 18, legMat, 2.2);
+      box(g, w - 2, 12, d - 4, 0, 12, 0, sofaMat);
+      box(g, w - 2, h - 30, 22, 0, 24, -d / 2 + 11, sofaMat);
+      for (const s of [-1, 1]) {
+        box(g, 20, 36, d - 6, s * (w / 2 - 10), 24, -1, sofaMat);
       }
-      soft(g, 34, 32, 10, -w / 2 + 40, 42, -d / 2 + 34, mat('#e5ad3f', 0.9), 5).rotation.z = 0.15;
-      soft(g, 34, 32, 10, w / 2 - 40, 42, -d / 2 + 34, mat('#d86b4f', 0.9), 5).rotation.z = -0.15;
+      const innerW = w - 42;
+      const nSeats = Math.max(1, Math.round(innerW / 60));
+      const seatW = innerW / nSeats;
+      for (let i = 0; i < nSeats; i++) {
+        const cx = -innerW / 2 + seatW * (i + 0.5);
+        box(g, seatW - 2, 14, d - 28, cx, 24, 7, sofaMat);
+        box(g, seatW - 3, Math.max(20, h - 44), 14, cx, 38, -d / 2 + 27, sofaMat);
+      }
+      const p1 = box(g, 34, 32, 10, -innerW / 4, 38, -d / 2 + 37, pMat1);
+      p1.rotation.set(-0.2, 0.25, -0.15);
+      const p2 = box(g, 32, 30, 9, innerW / 4, 38, -d / 2 + 37, pMat2);
+      p2.rotation.set(-0.18, -0.22, 0.12);
       return g;
     } }),
   item({ id: 'sofa-corner', cat: 'living', icon: '🛋️', name: 'ספה פינתית (ר׳)', color: '#8e5aa8',
@@ -293,16 +303,22 @@ export const catalog = [
       for (let i = 0; i < bn; i++) soft(g, bw - 2, Math.max(20, h - 40), 14, -w / 2 + 18 + bw * (i + 0.5), 38, -d / 2 + 24, fab, 6);
       return g;
     } }),
-  item({ id: 'armchair', cat: 'living', icon: '💺', name: 'כורסה', color: '#d95f43',
-    size: { w: 84, d: 82, h: 80 }, min: { w: 65, d: 65, h: 65 }, max: { w: 110, d: 100, h: 110 },
+  item({ id: 'armchair', cat: 'living', icon: '💺', name: 'כורסה מעוצבת', color: '#cf5a3c',
+    size: { w: 84, d: 82, h: 78 }, min: { w: 65, d: 65, h: 65 }, max: { w: 110, d: 100, h: 110 },
     build: p => {
-      const g = new THREE.Group(); const { w, d, h } = p; const fab = mat(p.color, 0.85);
-      legs(g, w, d, 14, 8, M.wood(), 2);
-      soft(g, w, 12, d, 0, 14, 0, fab, 4);
-      soft(g, w, h - 14, 18, 0, 14, -d / 2 + 9, fab, 6);
-      for (const s of [-1, 1]) soft(g, 14, 32, d - 4, s * (w / 2 - 7), 26, 2, fab, 5);
-      soft(g, w - 30, 13, d - 24, 0, 26, 6, mat(shade(p.color, 0.06), 0.85), 5);
-      soft(g, 30, 22, 8, 0, 40, -d / 2 + 24, mat('#f2dec1', 0.9), 4);
+      const g = new THREE.Group(); const { w, d, h } = p;
+      const chairMat = mat(p.color, 0.72);
+      const chairLegMat = M.wood();
+      legs(g, w, d, 14, 10, chairLegMat, 1.8);
+      box(g, w - 2, 12, d - 4, 0, 14, 0, chairMat);
+      box(g, w - 2, h - 28, 18, 0, 26, -d / 2 + 9, chairMat);
+      for (const s of [-1, 1]) {
+        box(g, 14, 32, d - 6, s * (w / 2 - 7), 26, -1, chairMat);
+      }
+      box(g, w - 32, 14, d - 24, 0, 26, 7, chairMat);
+      box(g, w - 34, 36, 12, 0, 40, -d / 2 + 24, chairMat);
+      const cp = box(g, 28, 22, 7, 0, 30, -d / 2 + 34, mat('#f3e5ce', 0.8));
+      cp.rotation.x = -0.2;
       return g;
     } }),
   item({ id: 'coffee-table', cat: 'living', icon: '☕', name: 'שולחן סלון מלבני', color: '#b88959',
@@ -314,6 +330,35 @@ export const catalog = [
       box(g, w - 10, 2, d - 10, 0, 10, 0, mat(shade(p.color, -0.08), 0.5));
       box(g, 22, 3, 16, -w / 6, h, 0, mat('#4a7ca8', 0.6));
       cyl(g, 7, 6, w / 5, h, -4, M.ceramic(), 20, 5);
+      return g;
+    } }),
+  item({ id: 'coffee-table-round', cat: 'living', icon: '☕', name: 'שולחנות קפה עגולים (זוג)', color: '#b88959',
+    size: { w: 90, d: 90, h: 40 }, min: { w: 60, d: 60, h: 30 }, max: { w: 140, d: 140, h: 55 }, lockD: true, dims: ['w', 'h'],
+    build: p => {
+      const g = new THREE.Group(); const { w, h } = p;
+      const r1 = w * 0.45, r2 = w * 0.3;
+      cyl(g, r1, 3.5, -w * 0.12, h - 3.5, -w * 0.12, mat(p.color, 0.45), 36);
+      for (const a of [0, 2.09, 4.18]) {
+        cyl(g, 1.6, h - 3.5, -w * 0.12 + Math.cos(a) * (r1 * 0.7), 0, -w * 0.12 + Math.sin(a) * (r1 * 0.7), M.black(), 10);
+      }
+      cyl(g, r2, 3, w * 0.22, h * 0.82 - 3, w * 0.22, mat('#d37156', 0.4), 32);
+      for (const a of [0.8, 2.89, 4.98]) {
+        cyl(g, 1.4, h * 0.82 - 3, w * 0.22 + Math.cos(a) * (r2 * 0.7), 0, w * 0.22 + Math.sin(a) * (r2 * 0.7), M.brass(), 10);
+      }
+      return g;
+    } }),
+  item({ id: 'tv-wall', cat: 'living', icon: '🪵', name: 'קיר טלוויזיה עם סרגלי עץ', color: '#b88959',
+    size: { w: 200, d: 42, h: 250 }, min: { w: 140, d: 35, h: 180 }, max: { w: 320, d: 60, h: 280 },
+    build: p => {
+      const g = new THREE.Group(); const { w, d, h } = p;
+      box(g, w, h, 2, 0, 5, -d / 2 + 1, mat('#3b2b1d', 0.8));
+      const slatCount = Math.max(10, Math.round(w / 5.2));
+      const pitch = w / slatCount;
+      for (let i = 0; i < slatCount; i++) {
+        box(g, 2.4, h - 4, 2.2, -w / 2 + pitch * (i + 0.5), 7, -d / 2 + 3, mat(p.color, 0.65));
+      }
+      box(g, w * 0.95, 34, 38, 0, 22, -d / 2 + 22, mat('#303d36', 0.45));
+      box(g, w * 0.6, 68, 3.8, 0, 100, -d / 2 + 6, M.black());
       return g;
     } }),
   item({ id: 'tv-console', cat: 'living', icon: '📺', name: 'מזנון טלוויזיה', color: '#303d36',
@@ -631,10 +676,13 @@ export const catalog = [
     } }),
 
   // ===== Kitchen =====
-  item({ id: 'k-base', cat: 'kitchen', icon: '🗃️', name: 'ארון מטבח תחתון + משטח', color: '#dcd3c4',
+  item({ id: 'k-base', cat: 'kitchen', icon: '🗃️', name: 'ארון מטבח תחתון (דלתות)', color: '#dcd3c4',
     size: { w: 60, d: 60, h: 90 }, min: { w: 30, d: 50, h: 80 }, max: { w: 240, d: 70, h: 100 },
-    build: p => { const g = new THREE.Group(); baseCabinet(g, p, p.w <= 70 ? 'drawers' : 'doors'); return g; } }),
-  item({ id: 'k-sink', cat: 'kitchen', icon: '🚰', name: 'יחידת כיור', color: '#dcd3c4',
+    build: p => { const g = new THREE.Group(); baseCabinet(g, p, 'doors'); return g; } }),
+  item({ id: 'k-base-drawers', cat: 'kitchen', icon: '🗄️', name: 'ארון מטבח תחתון (מגירות)', color: '#dcd3c4',
+    size: { w: 75, d: 60, h: 92 }, min: { w: 40, d: 50, h: 80 }, max: { w: 140, d: 70, h: 100 },
+    build: p => { const g = new THREE.Group(); baseCabinet(g, p, 'drawers'); return g; } }),
+  item({ id: 'k-sink', cat: 'kitchen', icon: '🚰', name: 'יחידת כיור מטבח וברז', color: '#dcd3c4',
     size: { w: 80, d: 60, h: 90 }, min: { w: 50, d: 55, h: 80 }, max: { w: 160, d: 70, h: 100 },
     build: p => {
       const g = new THREE.Group(); const { w, d, h } = p;
@@ -646,11 +694,11 @@ export const catalog = [
       box(g, 2, 2, 18, 0, h + 24, -d / 2 + 16, M.steel());
       return g;
     } }),
-  item({ id: 'k-hob', cat: 'kitchen', icon: '🔥', name: 'יחידת כיריים + תנור', color: '#dcd3c4',
+  item({ id: 'k-hob', cat: 'kitchen', icon: '🔥', name: 'יחידת כיריים אינדוקציה', color: '#dcd3c4',
     size: { w: 80, d: 60, h: 90 }, min: { w: 60, d: 55, h: 80 }, max: { w: 120, d: 70, h: 100 },
     build: p => {
       const g = new THREE.Group(); const { w, d, h } = p;
-      baseCabinet(g, p, 'doors');
+      baseCabinet(g, p, 'drawers');
       box(g, Math.min(58, w - 4), 50, 1, 0, 22, d / 2 + 1.5, mat('#121a18', 0.1, 0.4));
       box(g, Math.min(50, w - 10), 1.5, 2, 0, 66, d / 2 + 2.5, M.steel());
       const hw = Math.min(w - 10, 76);
@@ -661,8 +709,8 @@ export const catalog = [
       }
       return g;
     } }),
-  item({ id: 'k-wall', cat: 'kitchen', icon: '🗄️', name: 'ארון מטבח עליון', color: '#dcd3c4', elev: 150,
-    size: { w: 60, d: 35, h: 70 }, min: { w: 30, d: 30, h: 35 }, max: { w: 240, d: 40, h: 100 },
+  item({ id: 'k-wall', cat: 'kitchen', icon: '🗄️', name: 'ארון מטבח עליון תלוי', color: '#dcd3c4', elev: 155,
+    size: { w: 75, d: 36, h: 83 }, min: { w: 30, d: 25, h: 35 }, max: { w: 240, d: 45, h: 110 },
     build: p => {
       const g = new THREE.Group(); const { w, d, h, elev } = p;
       box(g, w, h, d - 2, 0, elev, -1, mat(C.carcass, 0.6));
@@ -681,7 +729,7 @@ export const catalog = [
       cabinetDoors(g, w, 11 + low, h - 11 - low, d / 2, p.color, true);
       return g;
     } }),
-  item({ id: 'k-oven-tower', cat: 'kitchen', icon: '♨️', name: 'עמודת תנורים', color: '#dcd3c4',
+  item({ id: 'k-oven-tower', cat: 'kitchen', icon: '♨️', name: 'עמודת תנור ומיקרוגל בילט-אין', color: '#dcd3c4',
     size: { w: 60, d: 60, h: 230 }, min: { w: 60, d: 55, h: 200 }, max: { w: 70, d: 70, h: 260 },
     build: p => {
       const g = new THREE.Group(); const { w, d, h } = p; const front = mat(p.color, 0.5);
@@ -692,6 +740,72 @@ export const catalog = [
       box(g, w - 12, 1.5, 2, 0, 122, d / 2 + 2, M.steel());
       box(g, w - 2, 38, 2, 0, 132, d / 2, mat('#121a18', 0.1, 0.4));
       box(g, w - 1, h - 172, 2, 0, 171, d / 2, front);
+      return g;
+    } }),
+  item({ id: 'k-shelf-wood', cat: 'kitchen', icon: '🪵', name: 'מדף עץ פתוח למטבח', color: '#b88959', elev: 155, dims: ['w', 'd'],
+    size: { w: 110, d: 20, h: 20 }, min: { w: 40, d: 15, h: 10 }, max: { w: 220, d: 35, h: 40 },
+    build: p => {
+      const g = new THREE.Group(); const { w, d, elev } = p;
+      box(g, w, 3.5, d, 0, elev, 0, mat(p.color, 0.55));
+      for (const [ox, jh] of [[-w * 0.26, 15], [-w * 0.1, 11], [w * 0.08, 16]]) {
+        cyl(g, 4.5, jh, ox, elev + 3.5, 0, M.ceramic(), 18, 4.5);
+        cyl(g, 4.8, 1.4, ox, elev + 3.5 + jh, 0, mat(p.color, 0.6), 18);
+      }
+      return g;
+    } }),
+  item({ id: 'k-coffee-station', cat: 'kitchen', icon: '☕', name: 'מכונת אספרסו על השיש', color: '#242b28', elev: 92,
+    size: { w: 32, d: 28, h: 32 }, min: { w: 20, d: 20, h: 22 }, max: { w: 50, d: 45, h: 48 },
+    build: p => {
+      const g = new THREE.Group(); const { w, d, h, elev } = p;
+      soft(g, w * 0.88, h * 0.88, d * 0.9, 0, elev, -1, mat(p.color, 0.35, 0.3), 3);
+      box(g, w * 0.65, 8, 3, 0, elev + h * 0.4, d * 0.42, M.steel());
+      cyl(g, 4.5, 6, -w * 0.22, elev, d * 0.35, M.ceramic(), 16, 3.5);
+      return g;
+    } }),
+  item({ id: 'k-coffee-base', cat: 'kitchen', icon: '☕', name: 'ארון משטח פינת קפה + חיפוי שיש', color: '#dcd3c4',
+    size: { w: 60, d: 65, h: 92 }, min: { w: 45, d: 55, h: 80 }, max: { w: 120, d: 75, h: 100 },
+    build: p => {
+      const g = new THREE.Group(); const { w, d, h } = p;
+      baseCabinet(g, p, 'drawers');
+      box(g, w, 75, 3, 0, h, -d / 2 + 1.5, mat('#f1ebdf', 0.32));
+      return g;
+    } }),
+  item({ id: 'k-backsplash', cat: 'kitchen', icon: '🧱', name: 'חיפוי קיר שיש למטבח', color: '#f1ebdf', elev: 92, dims: ['w', 'h'],
+    size: { w: 380, d: 3, h: 58 }, min: { w: 60, d: 2, h: 30 }, max: { w: 500, d: 6, h: 120 },
+    build: p => {
+      const g = new THREE.Group(); const { w, d, h, elev } = p;
+      box(g, w, h, d, 0, elev, 0, mat(p.color, 0.32));
+      return g;
+    } }),
+  item({ id: 'k-shelf-plant', cat: 'kitchen', icon: '🌿', name: 'מדף עץ פתוח + עציץ נשפך', color: '#b88959', elev: 192, dims: ['w', 'd'],
+    size: { w: 110, d: 20, h: 30 }, min: { w: 50, d: 15, h: 20 }, max: { w: 220, d: 35, h: 50 },
+    build: p => {
+      const g = new THREE.Group(); const { w, d, elev } = p;
+      box(g, w, 3.5, d, 0, elev, 0, mat(p.color, 0.55));
+      const px = w * 0.28;
+      cyl(g, 6.5, 12, px, elev + 3.5, 0, M.ceramic(), 18, 5);
+      const leafMat = mat('#3e6e44', 0.65);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.39;
+        const lx = px + Math.cos(a) * 11;
+        const lz = Math.sin(a) * 9;
+        const ly = elev + 10 + (i % 3) * 4;
+        const leaf = add(g, new THREE.SphereGeometry(1, 10, 8), leafMat, lx, ly, lz);
+        leaf.scale.set(3, 0.7, 5.5);
+        leaf.rotation.set(0.3, a, 0.4);
+      }
+      return g;
+    } }),
+  item({ id: 'k-utensils', cat: 'kitchen', icon: '🍴', name: 'קרש חיתוך וכלי ששת על השיש', color: '#b88959', elev: 92,
+    size: { w: 54, d: 22, h: 25 }, min: { w: 30, d: 15, h: 18 }, max: { w: 90, d: 35, h: 35 },
+    build: p => {
+      const g = new THREE.Group(); const { w, d, h, elev } = p;
+      box(g, w * 0.55, 1.8, d * 0.9, w * 0.22, elev, 0, mat(p.color, 0.55));
+      cyl(g, 7, 16, -w * 0.25, elev, 0, M.ceramic(), 18, 5.5);
+      for (let i = 0; i < 4; i++) {
+        const spoon = cyl(g, 0.7, 18, -w * 0.25 + (i - 1.5) * 2.5, elev + 8, (i % 2) * 2 - 1, mat(p.color, 0.6), 8);
+        spoon.rotation.z = (i - 1.5) * 0.08;
+      }
       return g;
     } }),
   item({ id: 'fridge', cat: 'kitchen', icon: '🧊', name: 'מקרר', color: '#bcc4c2',

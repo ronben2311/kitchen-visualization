@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { apartment, rooms, walls, wallPieces, wallLength, pointOnWall, livingRoom, planToWorld } from './apartment.js';
 
-export function createApartment() {
+export function createApartment({ cutawayHeight = 115, wallColor = '#deded2', floorColor = '#e9e5d9' } = {}) {
   // Children retain drawing coordinates; this single conversion is shared
   // with the kitchen group and agrees with planToWorld in apartment.js.
   const root = new THREE.Group();
@@ -19,11 +19,11 @@ export function createApartment() {
   structure.add(fullWalls, cutWalls);
   root.add(structure, labels);
   const material = color => new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
-  const floor = material('#ddd9cc');
+  const floor = material(floorColor);
   const outdoor = material('#becaaa');
   const wet = material('#c9d6ce');
-  const roomFloor = material('#e9e5d9');
-  const plaster = material('#deded2');
+  const roomFloor = material(floorColor);
+  const plaster = material(wallColor);
   const cutSurface = material('#84927f');
   const frame = material('#718579');
   const rail = material('#abb39f');
@@ -60,27 +60,56 @@ export function createApartment() {
     mesh.receiveShadow = true;
     parent.add(mesh);
   }
-  function wallPart(w, from, to, bottom, top, depth, mat) {
-    wallBox(fullWalls, w, from, to, bottom, top, depth, mat);
-    const cutTop = Math.min(top, 115);
-    if (bottom < cutTop) wallBox(cutWalls, w, from, to, bottom, cutTop, depth, mat);
+  function buildCutWalls(height) {
+    while (cutWalls.children.length > 0) {
+      const child = cutWalls.children[0];
+      cutWalls.remove(child);
+      if (child.geometry) child.geometry.dispose();
+    }
+    for (const w of walls) {
+      for (const p of wallPieces(w)) {
+        const mat = w.height < 130 ? rail : plaster;
+        const cutTop = Math.min(p.top, height);
+        if (p.bottom < cutTop) {
+          wallBox(cutWalls, w, p.from, p.to, p.bottom, cutTop, w.thickness, mat);
+        }
+      }
+      for (const o of w.openings) {
+        if (o.type === 'door' && o.id !== 'balcony-slider') continue;
+        const top = o.sill + o.height;
+        const cutTop = Math.min(top, height);
+        if (o.sill < cutTop) {
+          wallBox(cutWalls, w, o.at, o.at + o.width, o.sill, cutTop, 1.2, glass);
+          for (const from of [o.at, o.at + o.width / 2 - 1.2, o.at + o.width - 2.4]) {
+            wallBox(cutWalls, w, from, from + 2.4, o.sill, cutTop, 5, frame);
+          }
+          for (const bottom of [o.sill, top - 2.4]) {
+            if (bottom < cutTop) {
+              wallBox(cutWalls, w, o.at, o.at + o.width, bottom, Math.min(bottom + 2.4, cutTop), 5, frame);
+            }
+          }
+        }
+      }
+    }
   }
+
   for (const w of walls) {
     for (const p of wallPieces(w)) {
-      wallPart(w, p.from, p.to, p.bottom, p.top, w.thickness, w.height < 130 ? rail : plaster);
+      wallBox(fullWalls, w, p.from, p.to, p.bottom, p.top, w.thickness, w.height < 130 ? rail : plaster);
     }
     for (const o of w.openings) {
       if (o.type === 'door' && o.id !== 'balcony-slider') continue;
       const top = o.sill + o.height;
-      wallPart(w, o.at, o.at + o.width, o.sill, top, 1.2, glass);
+      wallBox(fullWalls, w, o.at, o.at + o.width, o.sill, top, 1.2, glass);
       for (const from of [o.at, o.at + o.width / 2 - 1.2, o.at + o.width - 2.4]) {
-        wallPart(w, from, from + 2.4, o.sill, top, 5, frame);
+        wallBox(fullWalls, w, from, from + 2.4, o.sill, top, 5, frame);
       }
       for (const bottom of [o.sill, top - 2.4]) {
-        wallPart(w, o.at, o.at + o.width, bottom, bottom + 2.4, 5, frame);
+        wallBox(fullWalls, w, o.at, o.at + o.width, bottom, bottom + 2.4, 5, frame);
       }
     }
   }
+  buildCutWalls(cutawayHeight);
   function roomLabel(room) {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -156,6 +185,16 @@ export function createApartment() {
     setCutaway(enabled) {
       fullWalls.visible = !enabled;
       cutWalls.visible = enabled;
+    },
+    setCutawayHeight(h) {
+      buildCutWalls(h);
+    },
+    setWallColor(c) {
+      plaster.color.set(c);
+    },
+    setFloorColor(c) {
+      floor.color.set(c);
+      roomFloor.color.set(c);
     },
     setLabels(visible) { labels.visible = visible; },
     stats: {
