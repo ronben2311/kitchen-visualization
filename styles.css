@@ -157,3 +157,18 @@
 /* Solid backing for overlay text over the WebGL canvas (Windows text ghosting) */
 .viewer-controls,.scene-caption,.interaction-hint{background:rgba(20,26,22,.55);border-radius:8px;padding:4px 8px;transform:translateZ(0);-webkit-font-smoothing:antialiased}
 .viewer:not(.dark-theme) .viewer-controls,.viewer:not(.dark-theme) .scene-caption,.viewer:not(.dark-theme) .interaction-hint{background:rgba(250,249,245,.72)}
+
+/* Mobile layout fixes */
+@media(max-width:700px){
+  .viewer{height:72vh}
+  .scene-caption{display:none}
+  .interaction-hint{display:none}
+  .viewer-controls{left:8px;right:8px;bottom:10px;flex-wrap:wrap;justify-content:center;row-gap:6px}
+  .viewer-controls>button{width:40px;height:40px}
+  .viewer-controls>button.viewer-move-toggle{width:auto;height:40px}
+  .dimensions-toggle{font-size:11px;min-height:40px}
+  .viewer-bar{top:10px;right:8px;left:8px}
+  .view-tabs button{font-size:11px;padding:11px 4px;min-height:44px}
+  .orientation{top:64px;left:8px;transform:scale(.85);transform-origin:top left}
+  .theme-toggle-btn{padding:8px 10px}
+}
