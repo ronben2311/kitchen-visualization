@@ -18,11 +18,11 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'hi
 // Cap pixel ratio by viewport area: a 4K window at 1.5x is ~12M pixels/frame.
 function idlePixelRatio() {
   const area = innerWidth * innerHeight;
-  const cap = area > 2000000 ? 0.85 : 1.0;
+  const cap = area > 3500000 ? 1.25 : 1.5;
   return Math.min(devicePixelRatio || 1, cap);
 }
 renderer.setPixelRatio(idlePixelRatio());
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
@@ -71,12 +71,12 @@ function setInteractionQuality(active) {
   interacting = active;
   const labels = typeof home !== 'undefined' ? home.root.getObjectByName('room-labels') : null;
   if (active) {
-    renderer.setPixelRatio(0.5);
+    renderer.setPixelRatio(Math.min(1, idlePixelRatio()));
     if (typeof sunlight !== 'undefined') sunlight.castShadow = false;
     if (labels) { labelsWereVisible = labels.visible; labels.visible = false; }
   } else {
     renderer.setPixelRatio(state.perfMode ? 0.75 : idlePixelRatio());
-    if (typeof sunlight !== 'undefined') sunlight.castShadow = !state.perfMode;
+    if (typeof sunlight !== 'undefined') sunlight.castShadow = false;
     if (labels) labels.visible = labelsWereVisible && state.dimensions && !state.perfMode;
     requestRender(true, 250);
   }
@@ -734,7 +734,7 @@ scene.add(new THREE.HemisphereLight('#fff9e9', '#a3aa96', 1.6));
 const sunlight = new THREE.DirectionalLight('#fff0d4', state.sunlightIntensity ?? 2.3);
 sunlight.position.set(1100, 2100, 400);
 sunlight.target.position.set(230, 0, -550);
-sunlight.castShadow = true;
+sunlight.castShadow = false;
 sunlight.shadow.mapSize.set(1024, 1024);
 Object.assign(sunlight.shadow.camera, { left: -1250, right: 1250, top: 1250, bottom: -1250, near: 1, far: 5000 });
 sunlight.shadow.bias = -0.0006;
@@ -1191,7 +1191,7 @@ function updateScope() {
   transformHelper.visible = state.dragMode && Boolean(transformControls.object);
   home.setCutaway(state.cutaway || state.view === 'top');
   home.setLabels(state.dimensions && !state.perfMode);
-  sunlight.castShadow = !state.perfMode && !(isApartment && (state.cutaway || state.view === 'top'));
+  sunlight.castShadow = false;
   $('#cutaway').disabled = !isApartment || state.view === 'top';
   $('#room-focus').value = isApartment ? $('#room-focus').value : 'kitchen';
   document.querySelectorAll('[data-scope]').forEach(button => {
@@ -2507,8 +2507,7 @@ if (shareBtn) {
 const perfEl = document.querySelector('#perf-mode');
 function applyPerfMode() {
   renderer.setPixelRatio(state.perfMode ? 1 : idlePixelRatio());
-  sunlight.castShadow = !state.perfMode
-    && !(state.scope === 'apartment' && (state.cutaway || state.view === 'top'));
+  sunlight.castShadow = false;
   home.setLabels(state.dimensions && !state.perfMode);
   resize();
   requestRender(true, 250);
