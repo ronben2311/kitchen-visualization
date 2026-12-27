@@ -22,6 +22,25 @@ The server binds only to localhost. Dependencies are already installed; if the
 project is moved or `node_modules` is removed, run `npm.cmd install` first.
 An internet connection is needed for installation, not for viewing.
 
+## Furniture editor and performance
+
+- Select a placed item or kitchen unit to edit dimensions, color, and now
+  exact numeric position (plan X/Z in cm) and rotation in degrees.
+- **Snap to wall** (🧲 הצמד) flushes the selected item to the nearest wall
+  face; the auto-snap toggle does this at the end of every drag. Arrow keys
+  nudge the selected item 1 cm (Shift = 10 cm).
+- Overlapping items (placed furniture and kitchen units) raise a warning in
+  the inspector naming the colliding pair.
+- Undo/redo for furniture changes: buttons in the save card, or
+  Ctrl/Cmd+Z and Ctrl+Shift+Z / Ctrl+Y (last 50 actions).
+- **Share link** (🔗) copies a URL whose `#design=` hash contains the whole
+  design; opening it loads that design on any device, no account needed.
+- Rendering is on-demand and adaptive: while orbiting or dragging, pixel
+  ratio drops, shadow-map refreshes pause, and labels hide; full quality
+  returns on release. Pixel ratio is also capped by viewport area. The
+  **מצב ביצועים** (performance mode) toggle forces low resolution, no
+  shadows, and no labels for weaker Windows machines.
+
 ## Views and downloads
 
 - Choose the whole apartment or the kitchen, then select an individual room.

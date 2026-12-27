@@ -2,19 +2,26 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { layout as L, clearances, planSvg } from './layout.js?v=6';
-import { apartment, rooms, walls, apartmentPlanSvg, planToWorld, livingRoom } from './apartment.js?v=6';
-import { createApartment } from './apartment-3d.js?v=6';
-import { createLivingRoom } from './living.js?v=6';
-import { categories, catalog, itemById, buildItem } from './furniture-library.js?v=6';
+import { layout as L, clearances, planSvg } from './layout.js?v=7';
+import { apartment, rooms, walls, apartmentPlanSvg, planToWorld, livingRoom } from './apartment.js?v=7';
+import { createApartment } from './apartment-3d.js?v=7';
+import { createLivingRoom } from './living.js?v=7';
+import { categories, catalog, itemById, buildItem } from './furniture-library.js?v=7';
 import { kitchenLayouts, createKitchenLayout } from './kitchen-layouts.js';
+import { snapToWalls, findOverlaps, encodeShareState, decodeShareState } from './editor-utils.js?v=7';
 
 const $ = selector => document.querySelector(selector);
 const host = $('#scene');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#eeece3');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// Cap pixel ratio by viewport area: a 4K window at 1.5x is ~12M pixels/frame.
+function idlePixelRatio() {
+  const area = innerWidth * innerHeight;
+  const cap = area > 3500000 ? 1.0 : area > 2000000 ? 1.25 : 1.5;
+  return Math.min(devicePixelRatio || 1, cap);
+}
+renderer.setPixelRatio(idlePixelRatio());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -44,6 +51,28 @@ function requestRender(updateShadows = false, settleMs = 450) {
   renderUntil = Math.max(renderUntil, performance.now() + settleMs);
 }
 controls.addEventListener('change', () => requestRender(false, 450));
+
+// Adaptive interaction quality: while orbiting/dragging, render at lower
+// resolution without shadow-map refreshes or labels; restore full quality
+// on release. Furniture stays visible (unlike hiding it), just cheaper.
+let interacting = false;
+let labelsWereVisible = true;
+function setInteractionQuality(active) {
+  if (active === interacting) return;
+  interacting = active;
+  const labels = typeof home !== 'undefined' ? home.root.getObjectByName('room-labels') : null;
+  if (active) {
+    renderer.setPixelRatio(state.perfMode ? 0.75 : Math.min(1, idlePixelRatio()));
+    if (labels) { labelsWereVisible = labels.visible; labels.visible = false; }
+  } else {
+    renderer.setPixelRatio(state.perfMode ? 1 : idlePixelRatio());
+    if (labels) labels.visible = labelsWereVisible && state.dimensions && !state.perfMode;
+    requestRender(true, 250);
+  }
+  resize();
+}
+controls.addEventListener('start', () => setInteractionQuality(true));
+controls.addEventListener('end', () => setInteractionQuality(false));
 const palettes = {
   colorful: { front: '#2c5e55', wood: '#b88959', stone: '#f1ebdf', name: 'צבעוני וחם · טרקוטה, טורקיז וחרדל' },
   sand: { front: '#ddd4c5', wood: '#b58c63', stone: '#f1ebdf', name: 'חול ואלון' },
@@ -88,6 +117,8 @@ const state = {
   interiorWarmth: savedPrefs.interiorWarmth ?? 100,
   sunlightIntensity: savedPrefs.sunlightIntensity ?? 2.3,
   hiddenLivingItems: savedPrefs.hiddenLivingItems || [],
+  autoSnap: savedPrefs.autoSnap ?? false,
+  perfMode: savedPrefs.perfMode ?? false,
 };
 const customFurniturePositions = {};
 try {
@@ -135,6 +166,8 @@ function savePreferences() {
       interiorWarmth: state.interiorWarmth,
       sunlightIntensity: state.sunlightIntensity,
       hiddenLivingItems: state.hiddenLivingItems,
+      autoSnap: state.autoSnap,
+      perfMode: state.perfMode,
     }));
   } catch {}
   markAutosaved();
@@ -195,6 +228,7 @@ function savePlacedItems() {
   } catch {}
   updatePlacedCounter();
   markAutosaved();
+  updateOverlapWarning();
 }
 
 function updatePlacedCounter() {
@@ -212,6 +246,83 @@ function saveKitchenUnits() {
     localStorage.setItem('kitchen-units-v1', JSON.stringify(kitchenUnits));
   } catch {}
   markAutosaved();
+}
+
+// --- Undo/redo history for furniture state ---
+const historyStack = [];
+const redoStack = [];
+let applyingHistory = false;
+function furnitureState() {
+  return JSON.parse(JSON.stringify({
+    placedItems,
+    kitchenUnits,
+    livingPositions: customFurniturePositions,
+  }));
+}
+function pushHistory() {
+  if (applyingHistory) return;
+  historyStack.push(furnitureState());
+  if (historyStack.length > 50) historyStack.shift();
+  redoStack.length = 0;
+  syncHistoryButtons();
+}
+function syncHistoryButtons() {
+  const undoBtn = document.querySelector('#undo-btn');
+  const redoBtn = document.querySelector('#redo-btn');
+  if (undoBtn) undoBtn.disabled = historyStack.length === 0;
+  if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+}
+function applyFurnitureState(snap) {
+  applyingHistory = true;
+  try {
+    selectFurnitureObject(null);
+    for (const mesh of placedMeshes.values()) placedRoot.remove(mesh);
+    placedMeshes.clear();
+    placedItems = (snap.placedItems || []).map(i => ({ ...i }));
+    for (const rec of placedItems) spawnPlacedMesh(rec);
+    savePlacedItems();
+    for (const mesh of kitchenMeshes.values()) kitchenFurniture.remove(mesh);
+    kitchenMeshes.clear();
+    kitchenUnits = (snap.kitchenUnits || []).map(u => ({ ...u }));
+    for (const rec of kitchenUnits) spawnKitchenUnitMesh(rec);
+    saveKitchenUnits();
+    for (const k in customFurniturePositions) delete customFurniturePositions[k];
+    Object.assign(customFurniturePositions, snap.livingPositions || {});
+    saveLivingPositions();
+    rebuildLiving();
+    refreshPlan();
+    updateOverlapWarning();
+  } finally {
+    applyingHistory = false;
+  }
+}
+function undoFurniture() {
+  if (!historyStack.length) return;
+  redoStack.push(furnitureState());
+  applyFurnitureState(historyStack.pop());
+  syncHistoryButtons();
+  markAutosaved('בוטלה פעולת הריהוט האחרונה ↩');
+}
+function redoFurniture() {
+  if (!redoStack.length) return;
+  historyStack.push(furnitureState());
+  applyFurnitureState(redoStack.pop());
+  syncHistoryButtons();
+  markAutosaved('הפעולה שוחזרה ↪');
+}
+
+function updateOverlapWarning() {
+  const el = document.querySelector('#overlap-warning');
+  if (!el) return;
+  const pairs = findOverlaps([...placedItems, ...kitchenUnits]);
+  if (!pairs.length) {
+    el.hidden = true;
+    el.textContent = '';
+    return;
+  }
+  const names = pairs.slice(0, 3).map(([a, b]) => `${a.name || 'פריט'} ↔ ${b.name || 'פריט'}`);
+  el.textContent = `⚠️ חפיפה בין פריטים: ${names.join(' · ')}${pairs.length > 3 ? ` ועוד ${pairs.length - 3}` : ''}`;
+  el.hidden = false;
 }
 
 function syncKitchenLayoutButtons() {
@@ -269,6 +380,35 @@ const transformHelper = typeof transformControls.getHelper === 'function' ? tran
 scene.add(transformHelper);
 transformHelper.visible = false;
 
+function syncPositionInputs(rec) {
+  const xEl = document.querySelector('#item-x');
+  const zEl = document.querySelector('#item-z');
+  const rotEl = document.querySelector('#item-rot');
+  if (xEl && document.activeElement !== xEl) xEl.value = String(Math.round(rec.x));
+  if (zEl && document.activeElement !== zEl) zEl.value = String(Math.round(rec.z));
+  if (rotEl && document.activeElement !== rotEl) {
+    rotEl.value = String(Math.round(THREE.MathUtils.radToDeg(rec.rotY || 0)));
+  }
+}
+
+function snapSelectedToWall() {
+  const obj = transformControls.object;
+  if (!obj?.userData?.isCustomItem) return false;
+  const found = findEditableRecord(obj.userData.uid);
+  if (!found) return false;
+  const { rec, isKitchen } = found;
+  const result = snapToWalls(rec, walls);
+  if (!result.snapped) return false;
+  rec.x = result.x;
+  rec.z = result.z;
+  obj.position.x = rec.x;
+  obj.position.z = rec.z;
+  if (isKitchen) saveKitchenUnits(); else savePlacedItems();
+  syncPositionInputs(rec);
+  refreshPlan();
+  return true;
+}
+
 function syncInspectorForTarget(target) {
   const inspector = document.querySelector('#item-inspector');
   if (!inspector) return;
@@ -293,12 +433,16 @@ function syncInspectorForTarget(target) {
   const hEl = document.querySelector('#item-h');
   const elevEl = document.querySelector('#item-elev');
   const colorEl = document.querySelector('#item-color');
+  const posGrid = document.querySelector('.pos-grid');
+  const autoSnapRow = document.querySelector('.auto-snap-row');
   const wLabel = wEl?.parentElement?.querySelector('span');
   const dLabel = dEl?.parentElement?.querySelector('span');
 
   if (isDining) {
     if (titleEl) titleEl.textContent = 'עריכת פינת אוכל עגולה';
     if (dupBtn) dupBtn.hidden = false;
+    if (posGrid) posGrid.style.display = 'none';
+    if (autoSnapRow) autoSnapRow.style.display = 'none';
     if (dimGrid) dimGrid.style.display = 'grid';
     if (colorRow) colorRow.style.display = 'flex';
     if (chairsRow) chairsRow.hidden = false;
@@ -327,6 +471,9 @@ function syncInspectorForTarget(target) {
   if (isCustom && rec) {
     if (titleEl) titleEl.textContent = `עריכת: ${rec.name}`;
     if (dupBtn) dupBtn.hidden = false;
+    if (posGrid) posGrid.style.display = 'grid';
+    if (autoSnapRow) autoSnapRow.style.display = 'flex';
+    syncPositionInputs(rec);
     if (dimGrid) dimGrid.style.display = 'grid';
     if (colorRow) colorRow.style.display = 'flex';
     if (wEl) wEl.value = String(rec.w);
@@ -350,6 +497,8 @@ function syncInspectorForTarget(target) {
     }[target.userData?.id] || 'פריט סלון');
     if (titleEl) titleEl.textContent = `${hebrewName} (ניתן להזיז או למחוק)`;
     if (dupBtn) dupBtn.hidden = true;
+    if (posGrid) posGrid.style.display = 'none';
+    if (autoSnapRow) autoSnapRow.style.display = 'none';
     if (dimGrid) dimGrid.style.display = 'none';
     if (colorRow) colorRow.style.display = 'none';
   }
@@ -401,6 +550,7 @@ function syncObjectTransformToRecord(obj) {
       rec.rotY = obj.rotation.y;
       const elevEl = document.querySelector('#item-elev');
       if (elevEl) elevEl.value = String(rec.elev);
+      syncPositionInputs(rec);
       if (isKitchen) {
         if (state.kitchenLayout !== 'custom') {
           state.kitchenLayout = 'custom';
@@ -432,8 +582,13 @@ function syncObjectTransformToRecord(obj) {
 
 transformControls.addEventListener('dragging-changed', event => {
   controls.enabled = !event.value;
-  if (!event.value && transformControls.object) {
+  setInteractionQuality(event.value);
+  if (event.value) {
+    pushHistory();
+  } else if (transformControls.object) {
     syncObjectTransformToRecord(transformControls.object);
+    if (state.autoSnap) snapSelectedToWall();
+    updateOverlapWarning();
     requestRender(true, 300);
   }
 });
@@ -446,7 +601,8 @@ transformControls.addEventListener('objectChange', () => {
   if (transformControls.object) {
     syncObjectTransformToRecord(transformControls.object);
   }
-  requestRender(true, 250);
+  // No shadow-map refresh mid-drag; it refreshes once on release.
+  requestRender(false, 250);
 });
 
 const raycaster = new THREE.Raycaster();
@@ -1023,8 +1179,8 @@ function updateScope() {
   }
   transformHelper.visible = state.dragMode && Boolean(transformControls.object);
   home.setCutaway(state.cutaway || state.view === 'top');
-  home.setLabels(state.dimensions);
-  sunlight.castShadow = !(isApartment && (state.cutaway || state.view === 'top'));
+  home.setLabels(state.dimensions && !state.perfMode);
+  sunlight.castShadow = !state.perfMode && !(isApartment && (state.cutaway || state.view === 'top'));
   $('#cutaway').disabled = !isApartment || state.view === 'top';
   $('#room-focus').value = isApartment ? $('#room-focus').value : 'kitchen';
   document.querySelectorAll('[data-scope]').forEach(button => {
@@ -1243,6 +1399,7 @@ function setTransformMode(mode) {
 
 function rotateSelectedObject(deltaDeg) {
   if (!transformControls.object) return;
+  pushHistory();
   const obj = transformControls.object;
   const rad = THREE.MathUtils.degToRad(deltaDeg);
   obj.rotation.y = (obj.rotation.y + rad) % (Math.PI * 2);
@@ -1254,6 +1411,8 @@ function rotateSelectedObject(deltaDeg) {
       found.rec.rotY = obj.rotation.y;
       if (found.isKitchen) saveKitchenUnits();
       else savePlacedItems();
+      syncPositionInputs(found.rec);
+      updateOverlapWarning();
       refreshPlan();
     }
     return;
@@ -1587,6 +1746,7 @@ function addLibraryItem(defId) {
     z,
     rotY: 0,
   };
+  pushHistory();
   placedItems.push(rec);
   const mesh = spawnPlacedMesh(rec);
   savePlacedItems();
@@ -1613,9 +1773,15 @@ function addLibraryItem(defId) {
   return rec;
 }
 
+let inspectorEditPushed = false;
 function updateSelectedCustomItem(patch) {
   const obj = transformControls.object;
   if (!obj || !obj.userData?.isCustomItem) return;
+  if (!inspectorEditPushed) {
+    pushHistory();
+    inspectorEditPushed = true;
+    setTimeout(() => { inspectorEditPushed = false; }, 1200);
+  }
   const found = findEditableRecord(obj.userData.uid);
   if (!found) return;
   const { rec, isKitchen } = found;
@@ -1758,6 +1924,7 @@ if (dupBtn) {
         z: (customFurniturePositions.dining?.z ?? 405) + 35,
         rotY: customFurniturePositions.dining?.rotY ?? 0,
       };
+      pushHistory();
       placedItems.push(copy);
       const mesh = spawnPlacedMesh(copy);
       savePlacedItems();
@@ -1777,6 +1944,7 @@ if (dupBtn) {
       x: rec.x + 35,
       z: rec.z + 25,
     };
+    pushHistory();
     if (isKitchen) {
       kitchenUnits.push(copy);
       const mesh = spawnKitchenUnitMesh(copy);
@@ -1798,6 +1966,7 @@ if (dupBtn) {
 function deleteSelectedFurnitureItem() {
   const obj = transformControls.object;
   if (!obj) return;
+  pushHistory();
 
   if (obj.userData?.isCustomItem) {
     const uid = obj.userData.uid;
@@ -1845,7 +2014,99 @@ function deleteSelectedFurnitureItem() {
 const delBtn = document.querySelector('#delete-item-btn');
 if (delBtn) delBtn.addEventListener('click', deleteSelectedFurnitureItem);
 
+// Numeric position + rotation inputs (plan coordinates, cm / degrees)
+for (const [inputId, key] of [['#item-x', 'x'], ['#item-z', 'z'], ['#item-rot', 'rot']]) {
+  const el = document.querySelector(inputId);
+  if (!el) continue;
+  el.addEventListener('change', event => {
+    const val = Number(event.target.value);
+    if (!Number.isFinite(val)) return;
+    const obj = transformControls.object;
+    if (!obj?.userData?.isCustomItem) return;
+    const found = findEditableRecord(obj.userData.uid);
+    if (!found) return;
+    pushHistory();
+    const { rec, isKitchen } = found;
+    if (key === 'rot') {
+      rec.rotY = THREE.MathUtils.degToRad(val);
+      obj.rotation.y = rec.rotY;
+    } else {
+      rec[key] = Math.round(val);
+      obj.position[key] = rec[key];
+    }
+    if (isKitchen) {
+      state.kitchenLayout = 'custom';
+      syncKitchenLayoutButtons();
+      savePreferences();
+      saveKitchenUnits();
+    } else savePlacedItems();
+    updateOverlapWarning();
+    refreshPlan();
+    requestRender(true, 200);
+  });
+}
+
+const snapBtn = document.querySelector('#snap-item-btn');
+if (snapBtn) {
+  snapBtn.addEventListener('click', () => {
+    pushHistory();
+    if (snapSelectedToWall()) markAutosaved('הפריט הוצמד לקיר 🧲');
+    else {
+      historyStack.pop();
+      syncHistoryButtons();
+      markAutosaved('אין קיר קרוב מספיק להצמדה', true);
+    }
+  });
+}
+const autoSnapEl = document.querySelector('#auto-snap');
+if (autoSnapEl) {
+  autoSnapEl.checked = Boolean(state.autoSnap);
+  autoSnapEl.addEventListener('change', event => {
+    state.autoSnap = event.target.checked;
+    savePreferences();
+  });
+}
+
+const undoBtn = document.querySelector('#undo-btn');
+if (undoBtn) undoBtn.addEventListener('click', undoFurniture);
+const redoBtn = document.querySelector('#redo-btn');
+if (redoBtn) redoBtn.addEventListener('click', redoFurniture);
+syncHistoryButtons();
+updateOverlapWarning();
+
 window.addEventListener('keydown', event => {
+  const activeTag = document.activeElement?.tagName;
+  const typing = activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA';
+  if ((event.ctrlKey || event.metaKey) && !typing) {
+    const key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey) { event.preventDefault(); undoFurniture(); return; }
+    if ((key === 'z' && event.shiftKey) || key === 'y') { event.preventDefault(); redoFurniture(); return; }
+  }
+  if (!typing && state.dragMode && transformControls.object?.userData?.isCustomItem
+      && event.key.startsWith('Arrow')) {
+    event.preventDefault();
+    const step = event.shiftKey ? 10 : 1;
+    const obj = transformControls.object;
+    const found = findEditableRecord(obj.userData.uid);
+    if (!found) return;
+    if (!inspectorEditPushed) {
+      pushHistory();
+      inspectorEditPushed = true;
+      setTimeout(() => { inspectorEditPushed = false; }, 1200);
+    }
+    const { rec, isKitchen } = found;
+    if (event.key === 'ArrowLeft') rec.x -= step;
+    if (event.key === 'ArrowRight') rec.x += step;
+    if (event.key === 'ArrowUp') rec.z += step;
+    if (event.key === 'ArrowDown') rec.z -= step;
+    obj.position.x = rec.x;
+    obj.position.z = rec.z;
+    if (isKitchen) saveKitchenUnits(); else savePlacedItems();
+    syncPositionInputs(rec);
+    updateOverlapWarning();
+    refreshPlan();
+    return;
+  }
   if (event.key === 'Delete' && state.dragMode && transformControls.object) {
     const activeTag = document.activeElement?.tagName;
     if (activeTag !== 'INPUT' && activeTag !== 'SELECT' && activeTag !== 'TEXTAREA') {
@@ -1857,6 +2118,7 @@ window.addEventListener('keydown', event => {
 const clearAddedBtn = document.querySelector('#clear-added-btn');
 if (clearAddedBtn) {
   clearAddedBtn.addEventListener('click', () => {
+    pushHistory();
     selectFurnitureObject(null);
     for (const mesh of placedMeshes.values()) placedRoot.remove(mesh);
     placedMeshes.clear();
@@ -1974,6 +2236,11 @@ function syncControlsWithState() {
 
   const floorCol = document.querySelector('#tune-floor-color');
   if (floorCol && state.floorColor) floorCol.value = state.floorColor;
+
+  const perfCheckbox = document.querySelector('#perf-mode');
+  if (perfCheckbox) perfCheckbox.checked = Boolean(state.perfMode);
+  const snapCheckbox = document.querySelector('#auto-snap');
+  if (snapCheckbox) snapCheckbox.checked = Boolean(state.autoSnap);
 }
 
 function syncSceneToRecords() {
@@ -2040,6 +2307,8 @@ function getWorkspaceSnapshot() {
       interiorWarmth: state.interiorWarmth,
       sunlightIntensity: state.sunlightIntensity,
       hiddenLivingItems: state.hiddenLivingItems,
+      autoSnap: state.autoSnap,
+      perfMode: state.perfMode,
     },
     livingPositions: { ...customFurniturePositions },
     kitchenUnits: kitchenUnits.map(u => ({ ...u })),
@@ -2084,6 +2353,8 @@ function applyWorkspaceSnapshot(snap, msg = 'העיצוב השמור נטען ב
       state.sunlightIntensity = Number(snap.prefs.sunlightIntensity);
       sunlight.intensity = state.sunlightIntensity;
     }
+    if (snap.prefs.autoSnap !== undefined) state.autoSnap = Boolean(snap.prefs.autoSnap);
+    if (snap.prefs.perfMode !== undefined) state.perfMode = Boolean(snap.prefs.perfMode);
     if (Array.isArray(snap.prefs.hiddenLivingItems)) {
       state.hiddenLivingItems = [...snap.prefs.hiddenLivingItems];
     } else {
@@ -2202,6 +2473,43 @@ function renderSavedSlots() {
       const next = loadSavedSlots().filter(s => s.id !== btn.dataset.delSlot);
       saveSlotsList(next);
       renderSavedSlots();
+
+const shareBtn = document.querySelector('#share-link-btn');
+if (shareBtn) {
+  shareBtn.addEventListener('click', async () => {
+    const encoded = encodeShareState(getWorkspaceSnapshot());
+    if (encoded.length > 60000) {
+      markAutosaved('העיצוב גדול מדי לקישור שיתוף — השתמש בשמירה לקובץ', true);
+      return;
+    }
+    const url = `${location.origin}${location.pathname}#design=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      markAutosaved('קישור השיתוף הועתק 🔗', true);
+    } catch {
+      location.hash = `design=${encoded}`;
+      markAutosaved('הקישור נמצא בשורת הכתובת — העתק אותו ידנית', true);
+    }
+  });
+}
+
+const perfEl = document.querySelector('#perf-mode');
+function applyPerfMode() {
+  renderer.setPixelRatio(state.perfMode ? 1 : idlePixelRatio());
+  sunlight.castShadow = !state.perfMode
+    && !(state.scope === 'apartment' && (state.cutaway || state.view === 'top'));
+  home.setLabels(state.dimensions && !state.perfMode);
+  resize();
+  requestRender(true, 250);
+}
+if (perfEl) {
+  perfEl.checked = Boolean(state.perfMode);
+  perfEl.addEventListener('change', event => {
+    state.perfMode = event.target.checked;
+    savePreferences();
+    applyPerfMode();
+  });
+}
     });
   });
 }
@@ -2490,14 +2798,28 @@ setBackgroundColor(state.bgColor);
 setTransformMode('translate');
 setView('perspective');
 resize();
+if (state.perfMode) applyPerfMode();
 requestRender(true, 300);
 renderer.render(scene, camera);
 $('#loading').hidden = true;
+
+if (location.hash.startsWith('#design=')) {
+  const shared = decodeShareState(location.hash.slice('#design='.length));
+  if (shared) {
+    applyWorkspaceSnapshot(shared, 'העיצוב נטען מקישור השיתוף 🔗');
+  } else {
+    markAutosaved('קישור השיתוף לא תקין ✕', true);
+  }
+  history.replaceState(null, '', location.pathname + location.search);
+}
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state.view !== 'plan') requestRender(true, 200);
 });
 
+const arrowVecA = new THREE.Vector3();
+const arrowVecB = new THREE.Vector3();
+const arrowOffset = new THREE.Vector3(0, 0, -100);
 let previous = performance.now();
 renderer.setAnimationLoop(now => {
   const delta = Math.min((now - previous) / 1000, 0.1);
@@ -2510,9 +2832,9 @@ renderer.setAnimationLoop(now => {
   rightWall.visible = camera.position.x < 380;
   leftWall.visible = camera.position.x > 0;
   backWall.visible = camera.position.z < 0;
-  dimensions.visible = state.dimensions && state.scope === 'kitchen';
-  const arrowStart = controls.target.clone().project(camera);
-  const arrowEnd = controls.target.clone().add(new THREE.Vector3(0, 0, -100)).project(camera);
+  dimensions.visible = state.dimensions && !state.perfMode && !interacting && state.scope === 'kitchen';
+  const arrowStart = arrowVecA.copy(controls.target).project(camera);
+  const arrowEnd = arrowVecB.copy(controls.target).add(arrowOffset).project(camera);
   const angle = Math.atan2((arrowEnd.x - arrowStart.x) * perspectiveCamera.aspect, arrowEnd.y - arrowStart.y);
   $('#orientation-arrow').style.transform = `rotate(${angle}rad)`;
   renderer.render(scene, camera);

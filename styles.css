@@ -147,3 +147,7 @@
 .kitchen-layout-presets{grid-template-columns:1fr;margin-bottom:0}
 .furniture-move-card-compact{padding:9px;margin:12px 0 0}
 
+.pos-grid{border-top:1px dashed #e7ece3;padding-top:8px}
+.snap-field button{width:100%}
+.auto-snap-row{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#4f6052;cursor:pointer}
+.overlap-warning{background:#fdf0ec;border:1px solid #e8b4a4;color:#8a3b26;border-radius:6px;padding:6px 8px;font-size:10.5px;line-height:1.5}
