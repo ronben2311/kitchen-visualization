@@ -30,6 +30,14 @@ renderer.localClippingEnabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 host.append(renderer.domElement);
+try {
+  const gl = renderer.getContext();
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  const perfLabel = document.querySelector('label[title*="ביצועים"]') || document.getElementById('perf-mode')?.closest('label');
+  if (perfLabel) perfLabel.title = 'GPU: ' + gpu;
+  console.info('GPU:', gpu, 'DPR:', devicePixelRatio, 'viewport:', innerWidth + 'x' + innerHeight);
+} catch {}
 renderer.domElement.setAttribute('aria-label', 'מודל הדירה והמרפסת; ריהוט במטבח בלבד');
 
 const perspectiveCamera = new THREE.PerspectiveCamera(38, 1, 1, 15000);
