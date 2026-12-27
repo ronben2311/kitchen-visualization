@@ -344,6 +344,18 @@ export function apartmentPlanSvg({
     </g>`;
   })).join('') : '';
 
+  const wallDimsSvg = dimensions ? walls.flatMap(w => {
+    const horiz = Math.abs(w.b[1] - w.a[1]) < 0.01;
+    return wallPieces(w)
+      .filter(piece => piece.bottom === 0 && piece.top >= 130 && piece.to - piece.from >= 45)
+      .map(piece => {
+        const mid = pointOnWall(w, (piece.from + piece.to) / 2);
+        const len = Math.round(piece.to - piece.from);
+        const rot = horiz ? 0 : -90;
+        return `<text class="wall-dimension" data-wall="${w.id}" x="${mid[0].toFixed(1)}" y="${(-mid[1]).toFixed(1)}" transform="rotate(${rot} ${mid[0].toFixed(1)} ${(-mid[1]).toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="bold" fill="#18362d" stroke="#faf8f3" stroke-width="4" paint-order="stroke">${len}</text>`;
+      });
+  }).join('') : '';
+
   const placedSvg = (placedItems || []).map(item => {
     const w = Number(item.w) || 60;
     const d = Number(item.d) || 60;
@@ -364,7 +376,7 @@ export function apartmentPlanSvg({
     <rect x="-575" y="-1340" width="1660" height="1480" fill="#faf8f3"/>
     <polygon points="${points(apartment.outline)}" fill="#ece8df"/>
     ${rooms.filter(r => r.polygon).map(r => `<polygon points="${points(r.polygon)}" fill="${r.outdoor ? '#e1e6d6' : r.wet ? '#dde5e1' : '#f2efe8'}"/>`).join('')}
-    ${cabinets}${diningSvg}${livingSvg}${placedSvg}${strokes}<g fill="#354739">${labels}</g>${windowBadgesSvg}
+    ${cabinets}${diningSvg}${livingSvg}${placedSvg}${strokes}${wallDimsSvg}<g fill="#354739">${labels}</g>${windowBadgesSvg}
     <text x="190" y="-1310" text-anchor="middle" font-size="19" fill="#6f7d67">למעלה בשרטוט · לא סימון צפון</text>
     <text x="250" y="78" text-anchor="middle" font-size="17" fill="#65705f">ס״מ · חדרים ומרפסת ללא ריהוט · ≈ מידה שהוערכה בקנה מידה</text>
     <text x="250" y="110" text-anchor="middle" font-size="16" fill="#8c917e">מידות ופרטי מעטפת טעונים אימות · מודל עבודה, לא תוכנית לביצוע</text>

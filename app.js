@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { layout as L, clearances, planSvg } from './layout.js?v=7';
-import { apartment, rooms, walls, apartmentPlanSvg, planToWorld, livingRoom } from './apartment.js?v=7';
+import { apartment, rooms, walls, apartmentPlanSvg, planToWorld, livingRoom } from './apartment.js?v=8';
 import { createApartment } from './apartment-3d.js?v=7';
 import { createLivingRoom } from './living.js?v=7';
 import { categories, catalog, itemById, buildItem } from './furniture-library.js?v=7';
