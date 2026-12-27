@@ -36,6 +36,7 @@ try {
   const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   const perfLabel = document.querySelector('label[title*="ביצועים"]') || document.getElementById('perf-mode')?.closest('label');
   if (perfLabel) perfLabel.title = 'GPU: ' + gpu;
+  window.__softwareGL = /swiftshader|software|llvmpipe/i.test(String(gpu));
   console.info('GPU:', gpu, 'DPR:', devicePixelRatio, 'viewport:', innerWidth + 'x' + innerHeight);
 } catch {}
 renderer.domElement.setAttribute('aria-label', 'מודל הדירה והמרפסת; ריהוט במטבח בלבד');
@@ -2808,6 +2809,11 @@ setBackgroundColor(state.bgColor);
 setTransformMode('translate');
 setView('perspective');
 resize();
+if (window.__softwareGL && !state.perfMode) {
+  state.perfMode = true;
+  const box = document.getElementById('perf-mode');
+  if (box) box.checked = true;
+}
 if (state.perfMode) applyPerfMode();
 requestRender(true, 300);
 renderer.render(scene, camera);
