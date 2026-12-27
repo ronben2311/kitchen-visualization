@@ -2809,11 +2809,6 @@ setBackgroundColor(state.bgColor);
 setTransformMode('translate');
 setView('perspective');
 resize();
-if (window.__softwareGL && !state.perfMode) {
-  state.perfMode = true;
-  const box = document.getElementById('perf-mode');
-  if (box) box.checked = true;
-}
 if (state.perfMode) applyPerfMode();
 requestRender(true, 300);
 renderer.render(scene, camera);
