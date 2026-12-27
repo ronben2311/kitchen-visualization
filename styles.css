@@ -151,3 +151,9 @@
 .snap-field button{width:100%}
 .auto-snap-row{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#4f6052;cursor:pointer}
 .overlap-warning{background:#fdf0ec;border:1px solid #e8b4a4;color:#8a3b26;border-radius:6px;padding:6px 8px;font-size:10.5px;line-height:1.5}
+
+/* Fix: move-toggle text overflowed its 33px icon-button width */
+.viewer-controls>button.viewer-move-toggle{width:auto;font-size:11px;white-space:nowrap}
+/* Solid backing for overlay text over the WebGL canvas (Windows text ghosting) */
+.viewer-controls,.scene-caption,.interaction-hint{background:rgba(20,26,22,.55);border-radius:8px;padding:4px 8px;transform:translateZ(0);-webkit-font-smoothing:antialiased}
+.viewer:not(.dark-theme) .viewer-controls,.viewer:not(.dark-theme) .scene-caption,.viewer:not(.dark-theme) .interaction-hint{background:rgba(250,249,245,.72)}
