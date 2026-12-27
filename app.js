@@ -18,7 +18,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'hi
 // Cap pixel ratio by viewport area: a 4K window at 1.5x is ~12M pixels/frame.
 function idlePixelRatio() {
   const area = innerWidth * innerHeight;
-  const cap = area > 3500000 ? 1.0 : area > 2000000 ? 1.25 : 1.5;
+  const cap = area > 2000000 ? 0.85 : 1.0;
   return Math.min(devicePixelRatio || 1, cap);
 }
 renderer.setPixelRatio(idlePixelRatio());
@@ -62,10 +62,12 @@ function setInteractionQuality(active) {
   interacting = active;
   const labels = typeof home !== 'undefined' ? home.root.getObjectByName('room-labels') : null;
   if (active) {
-    renderer.setPixelRatio(state.perfMode ? 0.75 : Math.min(1, idlePixelRatio()));
+    renderer.setPixelRatio(0.5);
+    if (typeof sunlight !== 'undefined') sunlight.castShadow = false;
     if (labels) { labelsWereVisible = labels.visible; labels.visible = false; }
   } else {
-    renderer.setPixelRatio(state.perfMode ? 1 : idlePixelRatio());
+    renderer.setPixelRatio(state.perfMode ? 0.75 : idlePixelRatio());
+    if (typeof sunlight !== 'undefined') sunlight.castShadow = !state.perfMode;
     if (labels) labels.visible = labelsWereVisible && state.dimensions && !state.perfMode;
     requestRender(true, 250);
   }
