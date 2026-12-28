@@ -2401,6 +2401,29 @@ function applyWorkspaceSnapshot(snap, msg = 'העיצוב השמור נטען ב
   markAutosaved(msg, true);
 }
 
+// Anonymous cloud save (no login): a random device id stored locally,
+// designs sync to a Cloudflare Worker + KV under that id.
+const CLOUD_API = 'https://olga-designs.ronen009.workers.dev';
+function cloudId() {
+  let id = localStorage.getItem('apartment-cloud-id-v1');
+  if (!id) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+    try { localStorage.setItem('apartment-cloud-id-v1', id); } catch {}
+  }
+  return id;
+}
+async function cloudSave(snap) {
+  const res = await fetch(`${CLOUD_API}/?id=${encodeURIComponent(cloudId())}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(snap),
+  });
+  if (!res.ok) throw new Error('cloud save failed');
+}
+async function cloudLoad() {
+  const res = await fetch(`${CLOUD_API}/?id=${encodeURIComponent(cloudId())}`);
+  if (!res.ok) return null;
+  return res.json();
+}
+
 const quickSaveBtn = document.querySelector('#quick-save-btn');
 if (quickSaveBtn) {
   quickSaveBtn.addEventListener('click', () => {
@@ -2412,14 +2435,22 @@ if (quickSaveBtn) {
     saveLivingPositions();
     saveKitchenUnits();
     savePlacedItems();
-    markAutosaved('העיצוב נשמר בדפדפן בהצלחה! ✓', true);
+    markAutosaved('העיצוב נשמר בדפדפן, מעלה לענן…', true);
+    cloudSave(snap)
+      .then(() => markAutosaved('העיצוב נשמר בענן ✓', true))
+      .catch(() => markAutosaved('נשמר בדפדפן בלבד (אין חיבור לענן)', true));
   });
 }
 
 const quickLoadBtn = document.querySelector('#quick-load-btn');
 if (quickLoadBtn) {
-  quickLoadBtn.addEventListener('click', () => {
+  quickLoadBtn.addEventListener('click', async () => {
     try {
+      const cloud = await cloudLoad().catch(() => null);
+      if (cloud && typeof cloud === 'object') {
+        applyWorkspaceSnapshot(cloud, 'העיצוב נטען מהענן ✓');
+        return;
+      }
       const manualRaw = JSON.parse(localStorage.getItem('apartment-manual-save-v1') || 'null');
       if (manualRaw && typeof manualRaw === 'object') {
         applyWorkspaceSnapshot(manualRaw, 'השמירה האחרונה נטענה בהצלחה! ✓');
@@ -2885,4 +2916,16 @@ export function getState() {
     sceneObjects: scene.children.length,
     triangles: renderer.info.render.triangles,
   };
+}
+
+const cloudCodeBtn = document.querySelector('#cloud-code-btn');
+if (cloudCodeBtn) {
+  cloudCodeBtn.addEventListener('click', () => {
+    const current = cloudId();
+    const entered = prompt('קוד השחזור שלך (שמור אותו). כדי לשחזר בטלפון אחר, הדבק כאן קוד קיים:', current);
+    if (entered && entered.trim() && entered.trim() !== current) {
+      try { localStorage.setItem('apartment-cloud-id-v1', entered.trim()); } catch {}
+      markAutosaved('הקוד עודכן — לחץ "טען שמירה" כדי למשוך את העיצוב מהענן', true);
+    }
+  });
 }
