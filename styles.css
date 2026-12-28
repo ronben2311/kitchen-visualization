@@ -172,3 +172,5 @@
   .orientation{top:64px;left:8px;transform:scale(.85);transform-origin:top left}
   .theme-toggle-btn{padding:8px 10px}
 }
+.storage-advanced{margin-top:10px}
+.storage-advanced summary{cursor:pointer;font-size:11px;color:#718568;padding:6px 0}
